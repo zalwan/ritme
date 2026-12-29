@@ -1,6 +1,8 @@
+import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/task_item.dart';
 import '../models/timer_mode.dart';
 import '../viewmodels/task_viewmodel.dart';
 import '../viewmodels/timer_viewmodel.dart';
@@ -64,32 +66,11 @@ class TimerView extends StatelessWidget {
               showSelectedIcon: false,
             ),
             const SizedBox(height: 16),
-            InputDecorator(
-              decoration: const InputDecoration(
-                labelText: 'Tugas aktif',
-                prefixIcon: Icon(Icons.task_alt_outlined),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String?>(
-                  value: selectedTaskId,
-                  isExpanded: true,
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Tanpa tugas'),
-                    ),
-                    for (final task in activeTasks)
-                      DropdownMenuItem<String?>(
-                        value: task.id,
-                        child: Text(
-                          '${task.title} (${task.completedPomodoros}/${task.estimatedPomodoros})',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: locked ? null : (value) => vm.selectTask(value),
-                ),
-              ),
+            _TaskSelector(
+              tasks: activeTasks,
+              selectedTaskId: selectedTaskId,
+              enabled: !locked,
+              onChanged: vm.selectTask,
             ),
             if (activeTasks.isEmpty)
               Padding(
@@ -217,6 +198,139 @@ class TimerView extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Task picker styled with dropdown_button2, themed to match the app's
+/// filled inputs. Holds a [ValueNotifier] because DropdownButton2 v3
+/// drives its selection from one; it is synced from [selectedTaskId].
+class _TaskSelector extends StatefulWidget {
+  const _TaskSelector({
+    required this.tasks,
+    required this.selectedTaskId,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final List<TaskItem> tasks;
+  final String? selectedTaskId;
+  final bool enabled;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  State<_TaskSelector> createState() => _TaskSelectorState();
+}
+
+class _TaskSelectorState extends State<_TaskSelector> {
+  late final ValueNotifier<String?> _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = ValueNotifier<String?>(widget.selectedTaskId);
+  }
+
+  @override
+  void didUpdateWidget(_TaskSelector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedTaskId != oldWidget.selectedTaskId) {
+      _value.value = widget.selectedTaskId;
+    }
+  }
+
+  @override
+  void dispose() {
+    _value.dispose();
+    super.dispose();
+  }
+
+  Widget _itemRow(String title, String? subtitle) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(width: 12),
+          Text(
+            subtitle,
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return DropdownButtonFormField2<String?>(
+      isExpanded: true,
+      valueListenable: _value,
+      decoration: const InputDecoration(
+        labelText: 'Tugas aktif',
+        prefixIcon: Icon(Icons.task_alt_outlined),
+      ),
+      items: [
+        DropdownItem<String?>(
+          value: null,
+          height: 48,
+          child: _itemRow('Tanpa tugas', null),
+        ),
+        for (final task in widget.tasks)
+          DropdownItem<String?>(
+            value: task.id,
+            height: 48,
+            child: _itemRow(
+              task.title,
+              '${task.completedPomodoros}/${task.estimatedPomodoros} sesi',
+            ),
+          ),
+      ],
+      onChanged: !widget.enabled
+          ? null
+          : (value) {
+              _value.value = value;
+              widget.onChanged(value);
+            },
+      iconStyleData: IconStyleData(
+        icon: Icon(Icons.expand_more_rounded, color: scheme.onSurfaceVariant),
+        openMenuIcon: Icon(
+          Icons.expand_less_rounded,
+          color: scheme.onSurfaceVariant,
+        ),
+        iconSize: 24,
+      ),
+      dropdownStyleData: DropdownStyleData(
+        maxHeight: 320,
+        width: MediaQuery.sizeOf(context).width - 48,
+        offset: const Offset(0, 8),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        scrollbarTheme: ScrollbarThemeData(
+          radius: const Radius.circular(8),
+          thickness: WidgetStateProperty.all(4),
+          thumbVisibility: WidgetStateProperty.all(true),
+        ),
+      ),
+      menuItemStyleData: const MenuItemStyleData(
+        padding: EdgeInsets.symmetric(horizontal: 16),
       ),
     );
   }
