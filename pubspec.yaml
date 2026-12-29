@@ -1,0 +1,54 @@
+name: uas_rizal
+description: "Ritme — Aplikasi fokus & Pomodoro timer modern berbasis MVVM."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  image_picker: ^1.2.4
+  provider: ^6.1.6
+  shared_preferences: ^2.5.6
+  intl: ^0.20.3
+  geolocator: ^14.2.0
+  audioplayers: ^6.8.1
+  timezone: ^0.11.2
+  flutter_local_notifications: ^23.0.4
+  drift: ^2.36.0
+  drift_flutter: ^0.3.1
+  supabase_flutter: ^2.18.5
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.36.0
+  build_runner: ^2.15.1
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icon/
+    - assets/sounds/
+
+# Konfigurasi ikon aplikasi (flutter_launcher_icons).
+# Jalankan: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#0F1115"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  min_sdk_android: 21
