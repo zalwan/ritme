@@ -12,6 +12,8 @@ class PomodoroSessions extends Table {
   IntColumn get actualDurationSeconds => integer()();
   BoolColumn get completed => boolean().withDefault(const Constant(false))();
   DateTimeColumn get finishedAt => dateTime()();
+  TextColumn get taskId => text().nullable()();
+  TextColumn get taskTitle => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -43,7 +45,17 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(NativeDatabase.memory(logStatements: false));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(pomodoroSessions, pomodoroSessions.taskId);
+        await m.addColumn(pomodoroSessions, pomodoroSessions.taskTitle);
+      }
+    },
+  );
 
   Stream<List<SessionRow>> watchSessions() => (select(
     pomodoroSessions,

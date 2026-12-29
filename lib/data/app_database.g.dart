@@ -73,6 +73,26 @@ class $PomodoroSessionsTable extends PomodoroSessions
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _taskTitleMeta = const VerificationMeta(
+    'taskTitle',
+  );
+  @override
+  late final GeneratedColumn<String> taskTitle = GeneratedColumn<String>(
+    'task_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -81,6 +101,8 @@ class $PomodoroSessionsTable extends PomodoroSessions
     actualDurationSeconds,
     completed,
     finishedAt,
+    taskId,
+    taskTitle,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -143,6 +165,18 @@ class $PomodoroSessionsTable extends PomodoroSessions
     } else if (isInserting) {
       context.missing(_finishedAtMeta);
     }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('task_title')) {
+      context.handle(
+        _taskTitleMeta,
+        taskTitle.isAcceptableOrUnknown(data['task_title']!, _taskTitleMeta),
+      );
+    }
     return context;
   }
 
@@ -176,6 +210,14 @@ class $PomodoroSessionsTable extends PomodoroSessions
         DriftSqlType.dateTime,
         data['${effectivePrefix}finished_at'],
       )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      ),
+      taskTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_title'],
+      ),
     );
   }
 
@@ -192,6 +234,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   final int actualDurationSeconds;
   final bool completed;
   final DateTime finishedAt;
+  final String? taskId;
+  final String? taskTitle;
   const SessionRow({
     required this.id,
     required this.mode,
@@ -199,6 +243,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     required this.actualDurationSeconds,
     required this.completed,
     required this.finishedAt,
+    this.taskId,
+    this.taskTitle,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -209,6 +255,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     map['actual_duration_seconds'] = Variable<int>(actualDurationSeconds);
     map['completed'] = Variable<bool>(completed);
     map['finished_at'] = Variable<DateTime>(finishedAt);
+    if (!nullToAbsent || taskId != null) {
+      map['task_id'] = Variable<String>(taskId);
+    }
+    if (!nullToAbsent || taskTitle != null) {
+      map['task_title'] = Variable<String>(taskTitle);
+    }
     return map;
   }
 
@@ -220,6 +272,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       actualDurationSeconds: Value(actualDurationSeconds),
       completed: Value(completed),
       finishedAt: Value(finishedAt),
+      taskId: taskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskId),
+      taskTitle: taskTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskTitle),
     );
   }
 
@@ -239,6 +297,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       ),
       completed: serializer.fromJson<bool>(json['completed']),
       finishedAt: serializer.fromJson<DateTime>(json['finishedAt']),
+      taskId: serializer.fromJson<String?>(json['taskId']),
+      taskTitle: serializer.fromJson<String?>(json['taskTitle']),
     );
   }
   @override
@@ -251,6 +311,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'actualDurationSeconds': serializer.toJson<int>(actualDurationSeconds),
       'completed': serializer.toJson<bool>(completed),
       'finishedAt': serializer.toJson<DateTime>(finishedAt),
+      'taskId': serializer.toJson<String?>(taskId),
+      'taskTitle': serializer.toJson<String?>(taskTitle),
     };
   }
 
@@ -261,6 +323,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     int? actualDurationSeconds,
     bool? completed,
     DateTime? finishedAt,
+    Value<String?> taskId = const Value.absent(),
+    Value<String?> taskTitle = const Value.absent(),
   }) => SessionRow(
     id: id ?? this.id,
     mode: mode ?? this.mode,
@@ -269,6 +333,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     actualDurationSeconds: actualDurationSeconds ?? this.actualDurationSeconds,
     completed: completed ?? this.completed,
     finishedAt: finishedAt ?? this.finishedAt,
+    taskId: taskId.present ? taskId.value : this.taskId,
+    taskTitle: taskTitle.present ? taskTitle.value : this.taskTitle,
   );
   SessionRow copyWithCompanion(PomodoroSessionsCompanion data) {
     return SessionRow(
@@ -284,6 +350,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       finishedAt: data.finishedAt.present
           ? data.finishedAt.value
           : this.finishedAt,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      taskTitle: data.taskTitle.present ? data.taskTitle.value : this.taskTitle,
     );
   }
 
@@ -295,7 +363,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('plannedDurationSeconds: $plannedDurationSeconds, ')
           ..write('actualDurationSeconds: $actualDurationSeconds, ')
           ..write('completed: $completed, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('taskId: $taskId, ')
+          ..write('taskTitle: $taskTitle')
           ..write(')'))
         .toString();
   }
@@ -308,6 +378,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     actualDurationSeconds,
     completed,
     finishedAt,
+    taskId,
+    taskTitle,
   );
   @override
   bool operator ==(Object other) =>
@@ -318,7 +390,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.plannedDurationSeconds == this.plannedDurationSeconds &&
           other.actualDurationSeconds == this.actualDurationSeconds &&
           other.completed == this.completed &&
-          other.finishedAt == this.finishedAt);
+          other.finishedAt == this.finishedAt &&
+          other.taskId == this.taskId &&
+          other.taskTitle == this.taskTitle);
 }
 
 class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
@@ -328,6 +402,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
   final Value<int> actualDurationSeconds;
   final Value<bool> completed;
   final Value<DateTime> finishedAt;
+  final Value<String?> taskId;
+  final Value<String?> taskTitle;
   final Value<int> rowid;
   const PomodoroSessionsCompanion({
     this.id = const Value.absent(),
@@ -336,6 +412,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
     this.actualDurationSeconds = const Value.absent(),
     this.completed = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.taskTitle = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PomodoroSessionsCompanion.insert({
@@ -345,6 +423,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
     required int actualDurationSeconds,
     this.completed = const Value.absent(),
     required DateTime finishedAt,
+    this.taskId = const Value.absent(),
+    this.taskTitle = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        mode = Value(mode),
@@ -358,6 +438,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
     Expression<int>? actualDurationSeconds,
     Expression<bool>? completed,
     Expression<DateTime>? finishedAt,
+    Expression<String>? taskId,
+    Expression<String>? taskTitle,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -369,6 +451,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
         'actual_duration_seconds': actualDurationSeconds,
       if (completed != null) 'completed': completed,
       if (finishedAt != null) 'finished_at': finishedAt,
+      if (taskId != null) 'task_id': taskId,
+      if (taskTitle != null) 'task_title': taskTitle,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -380,6 +464,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
     Value<int>? actualDurationSeconds,
     Value<bool>? completed,
     Value<DateTime>? finishedAt,
+    Value<String?>? taskId,
+    Value<String?>? taskTitle,
     Value<int>? rowid,
   }) {
     return PomodoroSessionsCompanion(
@@ -391,6 +477,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
           actualDurationSeconds ?? this.actualDurationSeconds,
       completed: completed ?? this.completed,
       finishedAt: finishedAt ?? this.finishedAt,
+      taskId: taskId ?? this.taskId,
+      taskTitle: taskTitle ?? this.taskTitle,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -420,6 +508,12 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
     if (finishedAt.present) {
       map['finished_at'] = Variable<DateTime>(finishedAt.value);
     }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (taskTitle.present) {
+      map['task_title'] = Variable<String>(taskTitle.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -435,6 +529,8 @@ class PomodoroSessionsCompanion extends UpdateCompanion<SessionRow> {
           ..write('actualDurationSeconds: $actualDurationSeconds, ')
           ..write('completed: $completed, ')
           ..write('finishedAt: $finishedAt, ')
+          ..write('taskId: $taskId, ')
+          ..write('taskTitle: $taskTitle, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -927,6 +1023,8 @@ typedef $$PomodoroSessionsTableCreateCompanionBuilder =
       required int actualDurationSeconds,
       Value<bool> completed,
       required DateTime finishedAt,
+      Value<String?> taskId,
+      Value<String?> taskTitle,
       Value<int> rowid,
     });
 typedef $$PomodoroSessionsTableUpdateCompanionBuilder =
@@ -937,6 +1035,8 @@ typedef $$PomodoroSessionsTableUpdateCompanionBuilder =
       Value<int> actualDurationSeconds,
       Value<bool> completed,
       Value<DateTime> finishedAt,
+      Value<String?> taskId,
+      Value<String?> taskTitle,
       Value<int> rowid,
     });
 
@@ -976,6 +1076,16 @@ class $$PomodoroSessionsTableFilterComposer
 
   ColumnFilters<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskTitle => $composableBuilder(
+    column: $table.taskTitle,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1018,6 +1128,16 @@ class $$PomodoroSessionsTableOrderingComposer
     column: $table.finishedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskTitle => $composableBuilder(
+    column: $table.taskTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PomodoroSessionsTableAnnotationComposer
@@ -1052,6 +1172,12 @@ class $$PomodoroSessionsTableAnnotationComposer
     column: $table.finishedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get taskTitle =>
+      $composableBuilder(column: $table.taskTitle, builder: (column) => column);
 }
 
 class $$PomodoroSessionsTableTableManager
@@ -1093,6 +1219,8 @@ class $$PomodoroSessionsTableTableManager
                 Value<int> actualDurationSeconds = const Value.absent(),
                 Value<bool> completed = const Value.absent(),
                 Value<DateTime> finishedAt = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<String?> taskTitle = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PomodoroSessionsCompanion(
                 id: id,
@@ -1101,6 +1229,8 @@ class $$PomodoroSessionsTableTableManager
                 actualDurationSeconds: actualDurationSeconds,
                 completed: completed,
                 finishedAt: finishedAt,
+                taskId: taskId,
+                taskTitle: taskTitle,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1111,6 +1241,8 @@ class $$PomodoroSessionsTableTableManager
                 required int actualDurationSeconds,
                 Value<bool> completed = const Value.absent(),
                 required DateTime finishedAt,
+                Value<String?> taskId = const Value.absent(),
+                Value<String?> taskTitle = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PomodoroSessionsCompanion.insert(
                 id: id,
@@ -1119,6 +1251,8 @@ class $$PomodoroSessionsTableTableManager
                 actualDurationSeconds: actualDurationSeconds,
                 completed: completed,
                 finishedAt: finishedAt,
+                taskId: taskId,
+                taskTitle: taskTitle,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

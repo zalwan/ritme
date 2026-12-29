@@ -46,10 +46,6 @@ class TaskViewModel extends ChangeNotifier {
   Future<void> toggleDone(TaskItem task) =>
       _repository.saveTask(task.copyWith(isDone: !task.isDone));
 
-  Future<void> incrementPomodoro(TaskItem task) => _repository.saveTask(
-    task.copyWith(completedPomodoros: task.completedPomodoros + 1),
-  );
-
   Future<void> deleteTask(TaskItem task) => _repository.deleteTask(task.id);
 
   @override

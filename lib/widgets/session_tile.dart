@@ -60,7 +60,9 @@ class SessionTile extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          dateLabel,
+          session.taskTitle == null
+              ? dateLabel
+              : '$dateLabel\nTugas: ${session.taskTitle}',
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),

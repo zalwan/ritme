@@ -18,6 +18,8 @@ void main() {
       actualDurationSeconds: 1200,
       completed: false,
       finishedAt: DateTime(2026, 1, 2, 9, 30),
+      taskId: 't1',
+      taskTitle: 'Menulis laporan',
     );
     final task = TaskItem(
       id: 't1',
@@ -37,6 +39,8 @@ void main() {
     expect(sessions.single.id, 's1');
     expect(sessions.single.mode, TimerMode.focus);
     expect(sessions.single.actualDurationSeconds, 1200);
+    expect(sessions.single.taskId, 't1');
+    expect(sessions.single.taskTitle, 'Menulis laporan');
     expect(tasks.single.title, 'Menulis laporan');
     expect(tasks.single.estimatedPomodoros, 3);
 

@@ -28,6 +28,7 @@ class TimerViewModel extends ChangeNotifier {
        _audio = audioService,
        _uuid = uuid ?? const Uuid() {
     _notifications.setTimerActionHandler(_handleNotificationAction);
+    _selectedTaskId = _settingsRepository.loadSelectedTaskId();
     _settings = _settingsRepository.load();
     _remaining = _settings.durationFor(_mode);
     _subscriptions.add(
@@ -59,6 +60,9 @@ class TimerViewModel extends ChangeNotifier {
   Duration _remaining = const Duration(minutes: 25);
   Duration _currentTotal = const Duration(minutes: 25);
   int _completedPomodoros = 0;
+  String? _selectedTaskId;
+  String? _activeTaskId;
+  String? _activeTaskTitle;
   DateTime? _finishAt;
   String? _notice;
   int? _lastNotifiedSecond;
@@ -69,6 +73,8 @@ class TimerViewModel extends ChangeNotifier {
   Duration get remaining => _remaining;
   Duration get currentTotal => _currentTotal;
   int get completedPomodoros => _completedPomodoros;
+  String? get selectedTaskId => _selectedTaskId;
+  String? get activeTaskId => _activeTaskId;
   DateTime? get finishAt => _finishAt;
   String? get notice => _notice;
 
@@ -106,6 +112,7 @@ class TimerViewModel extends ChangeNotifier {
     _currentTotal = total;
     _remaining = total;
     _finishAt = DateTime.now().add(total);
+    await _captureActiveTask();
 
     _timer.start(total);
     _phase = TimerPhase.running;
@@ -117,6 +124,8 @@ class TimerViewModel extends ChangeNotifier {
       finishAt: _finishAt!,
       totalSeconds: total.inSeconds,
       completedPomodoros: _completedPomodoros,
+      taskId: _activeTaskId,
+      taskTitle: _activeTaskTitle,
     );
     notifyListeners();
   }
@@ -142,17 +151,22 @@ class TimerViewModel extends ChangeNotifier {
     _lastNotifiedSecond = _remaining.inSeconds;
     await _scheduleNotification();
     await _showRunningTimerNotification();
+    if (_activeTaskId == null) await _captureActiveTask();
     await _settingsRepository.saveTimerCheckpoint(
       modeKey: _mode.storageKey,
       finishAt: _finishAt!,
       totalSeconds: _currentTotal.inSeconds,
       completedPomodoros: _completedPomodoros,
+      taskId: _activeTaskId,
+      taskTitle: _activeTaskTitle,
     );
     notifyListeners();
   }
 
   Future<void> reset() async {
     _timer.reset();
+    _activeTaskId = null;
+    _activeTaskTitle = null;
     _phase = TimerPhase.idle;
     _remaining = _settings.durationFor(_mode);
     _currentTotal = _remaining;
@@ -193,6 +207,7 @@ class TimerViewModel extends ChangeNotifier {
     await _notifications.cancelTimerNotification();
     await _settingsRepository.clearTimerCheckpoint();
 
+    final isFocusCompleted = _mode == TimerMode.focus && completed;
     final session = PomodoroSession(
       id: _uuid.v4(),
       mode: _mode,
@@ -200,20 +215,42 @@ class TimerViewModel extends ChangeNotifier {
       actualDurationSeconds: actualSeconds,
       completed: completed,
       finishedAt: finishedAt,
+      taskId: isFocusCompleted ? _activeTaskId : null,
+      taskTitle: isFocusCompleted ? _activeTaskTitle : null,
     );
     await _repository.saveSession(session);
 
-    if (_mode == TimerMode.focus && completed) {
+    String? incrementedTaskTitle;
+    var taskEstimateReached = false;
+    if (isFocusCompleted) {
       _completedPomodoros++;
+      if (_activeTaskId != null) {
+        final tasks = await _repository.getTasks();
+        for (final task in tasks) {
+          if (task.id != _activeTaskId || task.isDone) continue;
+          final updated = task.copyWith(
+            completedPomodoros: task.completedPomodoros + 1,
+          );
+          await _repository.saveTask(updated);
+          incrementedTaskTitle = updated.title;
+          taskEstimateReached =
+              updated.completedPomodoros >= updated.estimatedPomodoros;
+          break;
+        }
+      }
     }
+    _activeTaskId = null;
+    _activeTaskTitle = null;
 
     if (_settings.soundOnFinish && !viaSkip) {
       await _audio.playFinishChime(enabled: true);
     }
 
-    _notice = completed
-        ? 'Sesi ${_mode.label} selesai. Kerja bagus!'
-        : 'Sesi ${_mode.label} dilewati.';
+    _notice = !completed
+        ? 'Sesi ${_mode.label} dilewati.'
+        : taskEstimateReached && incrementedTaskTitle != null
+        ? 'Sesi ${_mode.label} selesai. "$incrementedTaskTitle" mencapai estimasi!'
+        : 'Sesi ${_mode.label} selesai. Kerja bagus!';
 
     final nextMode = _nextModeAfter(_mode);
     _mode = nextMode;
@@ -292,6 +329,28 @@ class TimerViewModel extends ChangeNotifier {
       _currentTotal = _remaining;
     }
     notifyListeners();
+  }
+
+  void selectTask(String? taskId) {
+    if (_phase == TimerPhase.running || _phase == TimerPhase.paused) return;
+    if (taskId == _selectedTaskId) return;
+    _selectedTaskId = taskId;
+    unawaited(_settingsRepository.saveSelectedTaskId(taskId));
+    notifyListeners();
+  }
+
+  Future<void> _captureActiveTask() async {
+    _activeTaskId = null;
+    _activeTaskTitle = null;
+    if (_mode != TimerMode.focus || _selectedTaskId == null) return;
+    _activeTaskId = _selectedTaskId;
+    final tasks = await _repository.getTasks();
+    for (final task in tasks) {
+      if (task.id == _selectedTaskId) {
+        _activeTaskTitle = task.title;
+        break;
+      }
+    }
   }
 
   void selectMode(TimerMode mode) {

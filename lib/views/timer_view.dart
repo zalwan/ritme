@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/timer_mode.dart';
+import '../viewmodels/task_viewmodel.dart';
 import '../viewmodels/timer_viewmodel.dart';
 import '../widgets/control_buttons.dart';
 import '../widgets/progress_ring.dart';
@@ -23,6 +24,11 @@ class TimerView extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final vm = context.watch<TimerViewModel>();
+    final taskVm = context.watch<TaskViewModel>();
+    final activeTasks = taskVm.activeTasks;
+    final selectedTaskId = activeTasks.any((t) => t.id == vm.selectedTaskId)
+        ? vm.selectedTaskId
+        : null;
     final modeColor = vm.mode.color;
     final locked =
         vm.phase == TimerPhase.running || vm.phase == TimerPhase.paused;
@@ -57,6 +63,44 @@ class TimerView extends StatelessWidget {
                   : (selection) => vm.selectMode(selection.first),
               showSelectedIcon: false,
             ),
+            const SizedBox(height: 16),
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Tugas aktif',
+                prefixIcon: Icon(Icons.task_alt_outlined),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String?>(
+                  value: selectedTaskId,
+                  isExpanded: true,
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Tanpa tugas'),
+                    ),
+                    for (final task in activeTasks)
+                      DropdownMenuItem<String?>(
+                        value: task.id,
+                        child: Text(
+                          '${task.title} (${task.completedPomodoros}/${task.estimatedPomodoros})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: locked ? null : (value) => vm.selectTask(value),
+                ),
+              ),
+            ),
+            if (activeTasks.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Buat tugas di tab Tugas untuk menghubungkan sesi fokusmu.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             const SizedBox(height: 28),
             Center(
               child: TweenAnimationBuilder<double>(

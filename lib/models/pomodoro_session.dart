@@ -8,6 +8,8 @@ class PomodoroSession {
     required this.actualDurationSeconds,
     required this.completed,
     required this.finishedAt,
+    this.taskId,
+    this.taskTitle,
   });
 
   final String id;
@@ -16,6 +18,13 @@ class PomodoroSession {
   final int actualDurationSeconds;
   final bool completed;
   final DateTime finishedAt;
+
+  /// Task this focus session was linked to, if any.
+  final String? taskId;
+
+  /// Snapshot of the task title at finish time, so history stays correct
+  /// even if the task is later renamed or deleted.
+  final String? taskTitle;
 
   bool get isFocus => mode == TimerMode.focus;
 }

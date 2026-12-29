@@ -220,17 +220,24 @@ class _TaskTile extends StatelessWidget {
                   ),
                 ],
               ),
+              if (!task.isDone &&
+                  task.completedPomodoros >= task.estimatedPomodoros &&
+                  task.estimatedPomodoros > 0) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Estimasi tercapai — tandai selesai bila sudah beres.',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.secondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
         trailing: Wrap(
           spacing: 2,
           children: [
-            IconButton(
-              tooltip: 'Tambah 1 sesi selesai',
-              onPressed: () => vm.incrementPomodoro(task),
-              icon: const Icon(Icons.add_task_rounded, size: 20),
-            ),
             IconButton(
               tooltip: 'Ubah',
               onPressed: () =>

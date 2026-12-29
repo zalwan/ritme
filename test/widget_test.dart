@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:ritme/core/theme/app_theme.dart';
 import 'package:ritme/data/app_database.dart';
+import 'package:ritme/models/task_item.dart';
 import 'package:ritme/models/timer_settings.dart';
 import 'package:ritme/repositories/local_session_repository.dart';
 import 'package:ritme/repositories/settings_repository.dart';
@@ -172,5 +173,101 @@ void main() {
     expect(sessions.single.completed, isFalse);
     expect(sessions.single.plannedDurationSeconds, 60);
     expect(sessions.single.actualDurationSeconds, lessThan(60));
+  });
+
+  test('sesi fokus selesai penuh menambah progres tugas terpilih', () async {
+    final p = await prefs();
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final repo = LocalSessionRepository(db);
+    final settingsRepo = SettingsRepository(p);
+    await settingsRepo.save(
+      const TimerSettings(focusMinutes: 1, soundOnFinish: false),
+    );
+    await repo.saveTask(
+      TaskItem(
+        id: 't1',
+        title: 'Menulis laporan',
+        notes: '',
+        isDone: false,
+        createdAt: DateTime(2026, 1, 2, 8),
+        estimatedPomodoros: 2,
+      ),
+    );
+
+    final timerService = TimerService(
+      tickInterval: const Duration(milliseconds: 10),
+    );
+    final timerVm = TimerViewModel(
+      timerService: timerService,
+      repository: repo,
+      settingsRepository: settingsRepo,
+      notificationService: FakeNotificationService(),
+      audioService: AudioService(),
+    );
+    addTearDown(timerVm.dispose);
+
+    timerVm.selectTask('t1');
+    expect(timerVm.selectedTaskId, 't1');
+
+    await timerVm.start(permissionPrompt: false);
+    expect(timerVm.phase, TimerPhase.running);
+    // Trigger the timer service's finished event without waiting a minute.
+    timerService.start(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    final tasks = await repo.getTasks();
+    expect(tasks.single.completedPomodoros, 1);
+
+    final sessions = await repo.getSessions();
+    expect(sessions, hasLength(1));
+    expect(sessions.single.completed, isTrue);
+    expect(sessions.single.taskId, 't1');
+    expect(sessions.single.taskTitle, 'Menulis laporan');
+  });
+
+  test('skip tidak menambah progres tugas dan pilihan terkunci saat jalan', () async {
+    final p = await prefs();
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final repo = LocalSessionRepository(db);
+    final settingsRepo = SettingsRepository(p);
+    await settingsRepo.save(const TimerSettings(focusMinutes: 1));
+    await repo.saveTask(
+      TaskItem(
+        id: 't1',
+        title: 'Menulis laporan',
+        notes: '',
+        isDone: false,
+        createdAt: DateTime(2026, 1, 2, 8),
+        estimatedPomodoros: 2,
+      ),
+    );
+
+    final timerVm = TimerViewModel(
+      timerService: TimerService(
+        tickInterval: const Duration(milliseconds: 20),
+      ),
+      repository: repo,
+      settingsRepository: settingsRepo,
+      notificationService: FakeNotificationService(),
+      audioService: AudioService(),
+    );
+    addTearDown(timerVm.dispose);
+
+    timerVm.selectTask('t1');
+    await timerVm.start(permissionPrompt: false);
+    timerVm.selectTask('t2');
+    expect(timerVm.selectedTaskId, 't1');
+
+    await timerVm.skip();
+
+    final tasks = await repo.getTasks();
+    expect(tasks.single.completedPomodoros, 0);
+
+    final sessions = await repo.getSessions();
+    expect(sessions.single.completed, isFalse);
+    expect(sessions.single.taskId, isNull);
+    expect(sessions.single.taskTitle, isNull);
   });
 }

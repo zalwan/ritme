@@ -17,6 +17,8 @@ class LocalSessionRepository implements SessionRepository {
       actualDurationSeconds: row.actualDurationSeconds,
       completed: row.completed,
       finishedAt: row.finishedAt,
+      taskId: row.taskId,
+      taskTitle: row.taskTitle,
     );
   }
 
@@ -28,6 +30,8 @@ class LocalSessionRepository implements SessionRepository {
       actualDurationSeconds: s.actualDurationSeconds,
       completed: s.completed,
       finishedAt: s.finishedAt,
+      taskId: s.taskId,
+      taskTitle: s.taskTitle,
     );
   }
 

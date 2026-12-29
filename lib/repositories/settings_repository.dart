@@ -35,22 +35,49 @@ class SettingsRepository {
     await _prefs.setBool('${_prefix}sound', settings.soundOnFinish);
   }
 
+  static const String selectedTaskKey = '${_prefix}selectedTaskId';
+
+  String? loadSelectedTaskId() => _prefs.getString(selectedTaskKey);
+
+  Future<void> saveSelectedTaskId(String? taskId) async {
+    if (taskId == null) {
+      await _prefs.remove(selectedTaskKey);
+    } else {
+      await _prefs.setString(selectedTaskKey, taskId);
+    }
+  }
+
   static const String checkpointModeKey = '${_prefix}checkpoint.mode';
   static const String checkpointFinishAtKey = '${_prefix}checkpoint.finishAt';
   static const String checkpointTotalKey = '${_prefix}checkpoint.totalSeconds';
   static const String checkpointPomodorosKey =
       '${_prefix}checkpoint.completedPomodoros';
+  static const String checkpointTaskIdKey = '${_prefix}checkpoint.taskId';
+  static const String checkpointTaskTitleKey =
+      '${_prefix}checkpoint.taskTitle';
 
   Future<void> saveTimerCheckpoint({
     required String modeKey,
     required DateTime finishAt,
     required int totalSeconds,
     required int completedPomodoros,
+    String? taskId,
+    String? taskTitle,
   }) async {
     await _prefs.setString(checkpointModeKey, modeKey);
     await _prefs.setString(checkpointFinishAtKey, finishAt.toIso8601String());
     await _prefs.setInt(checkpointTotalKey, totalSeconds);
     await _prefs.setInt(checkpointPomodorosKey, completedPomodoros);
+    if (taskId == null) {
+      await _prefs.remove(checkpointTaskIdKey);
+    } else {
+      await _prefs.setString(checkpointTaskIdKey, taskId);
+    }
+    if (taskTitle == null) {
+      await _prefs.remove(checkpointTaskTitleKey);
+    } else {
+      await _prefs.setString(checkpointTaskTitleKey, taskTitle);
+    }
   }
 
   Future<void> clearTimerCheckpoint() async {
@@ -58,6 +85,8 @@ class SettingsRepository {
     await _prefs.remove(checkpointFinishAtKey);
     await _prefs.remove(checkpointTotalKey);
     await _prefs.remove(checkpointPomodorosKey);
+    await _prefs.remove(checkpointTaskIdKey);
+    await _prefs.remove(checkpointTaskTitleKey);
   }
 
   Future<void> reset() async {
