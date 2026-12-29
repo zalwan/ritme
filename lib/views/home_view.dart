@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
+import '../l10n/app_localizations.dart';
 import '../viewmodels/task_viewmodel.dart';
 import '../viewmodels/timer_viewmodel.dart';
 import 'history_view.dart';
@@ -20,38 +21,28 @@ class _HomeViewState extends State<HomeView> {
   int _index = 0;
   int _previousIndex = 0;
 
-  static const List<({String label, IconData icon, IconData selectedIcon})>
-  _destinations = [
-    (
-      label: 'Fokus',
-      icon: Icons.timer_outlined,
-      selectedIcon: Icons.timer_rounded,
-    ),
-    (
-      label: 'Riwayat',
-      icon: Icons.history_rounded,
-      selectedIcon: Icons.history_rounded,
-    ),
-    (
-      label: 'Tugas',
-      icon: Icons.task_alt_outlined,
-      selectedIcon: Icons.task_alt_rounded,
-    ),
-    (
-      label: 'Setelan',
-      icon: Icons.settings_outlined,
-      selectedIcon: Icons.settings_rounded,
-    ),
+  static const List<({IconData icon, IconData selectedIcon})> _destinations = [
+    (icon: Icons.timer_outlined, selectedIcon: Icons.timer_rounded),
+    (icon: Icons.history_rounded, selectedIcon: Icons.history_rounded),
+    (icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt_rounded),
+    (icon: Icons.settings_outlined, selectedIcon: Icons.settings_rounded),
   ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final timerVm = context.watch<TimerViewModel>();
     final taskVm = context.watch<TaskViewModel>();
     final activeTaskCount = taskVm.activeTasks.length;
 
-    const titles = ['Fokus', 'Riwayat', 'Tugas', 'Pengaturan'];
+    final labels = [
+      l10n.navFocus,
+      l10n.navHistory,
+      l10n.navTasks,
+      l10n.navSettings,
+    ];
+    final titles = labels;
     const pages = <Widget>[
       TimerView(),
       HistoryView(),
@@ -143,8 +134,8 @@ class _HomeViewState extends State<HomeView> {
               count: i == 2 ? activeTaskCount : 0,
               selected: true,
             ),
-            label: dest.label,
-            tooltip: dest.label,
+            label: labels[i],
+            tooltip: labels[i],
           );
         }).toList(),
       ),

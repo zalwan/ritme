@@ -2,6 +2,7 @@ import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/task_item.dart';
 import '../models/timer_mode.dart';
 import '../viewmodels/task_viewmodel.dart';
@@ -24,6 +25,7 @@ class TimerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final scheme = theme.colorScheme;
     final vm = context.watch<TimerViewModel>();
     final taskVm = context.watch<TaskViewModel>();
@@ -48,15 +50,15 @@ class TimerView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           children: [
             SegmentedButton<TimerMode>(
-              segments: const [
-                ButtonSegment(value: TimerMode.focus, label: Text('Fokus')),
+              segments: [
+                ButtonSegment(value: TimerMode.focus, label: Text(l10n.modeFocus)),
                 ButtonSegment(
                   value: TimerMode.shortBreak,
-                  label: Text('Istirahat'),
+                  label: Text(l10n.segmentShortBreak),
                 ),
                 ButtonSegment(
                   value: TimerMode.longBreak,
-                  label: Text('Panjang'),
+                  label: Text(l10n.segmentLongBreak),
                 ),
               ],
               selected: {vm.mode},
@@ -76,7 +78,7 @@ class TimerView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Buat tugas di tab Tugas untuk menghubungkan sesi fokusmu.',
+                  l10n.createTaskHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -110,7 +112,7 @@ class TimerView extends StatelessWidget {
                             AnimatedSwitcher(
                               duration: const Duration(milliseconds: 300),
                               child: Text(
-                                vm.mode.label.toUpperCase(),
+                                vm.mode.labelFor(l10n).toUpperCase(),
                                 key: ValueKey(vm.mode),
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   color: modeColor,
@@ -134,11 +136,11 @@ class TimerView extends StatelessWidget {
                               child: Text(
                                 switch (vm.phase) {
                                   TimerPhase.running =>
-                                    vm.finishLabel ?? 'Sedang berjalan…',
-                                  TimerPhase.paused => 'Jeda — tekan lanjutkan',
+                                    vm.finishLabel ?? l10n.timerStatusRunning,
+                                  TimerPhase.paused => l10n.timerStatusPaused,
                                   TimerPhase.finished =>
-                                    'Sesi selesai. Kerja bagus!',
-                                  TimerPhase.idle => 'Tekan mulai untuk fokus',
+                                    l10n.timerStatusFinished,
+                                  TimerPhase.idle => l10n.timerStatusIdle,
                                 },
                                 key: ValueKey(vm.phase),
                                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -276,19 +278,20 @@ class _TaskSelectorState extends State<_TaskSelector> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return DropdownButtonFormField2<String?>(
       isExpanded: true,
       valueListenable: _value,
-      decoration: const InputDecoration(
-        labelText: 'Tugas aktif',
+      decoration: InputDecoration(
+        labelText: l10n.taskSelectorLabel,
         prefixIcon: Icon(Icons.task_alt_outlined),
       ),
       items: [
         DropdownItem<String?>(
           value: null,
           height: 48,
-          child: _itemRow('Tanpa tugas', null),
+          child: _itemRow(l10n.noTask, null),
         ),
         for (final task in widget.tasks)
           DropdownItem<String?>(

@@ -16,6 +16,7 @@ import 'package:ritme/viewmodels/settings_viewmodel.dart';
 import 'package:ritme/viewmodels/task_viewmodel.dart';
 import 'package:ritme/viewmodels/timer_viewmodel.dart';
 import 'package:ritme/views/home_view.dart';
+import 'package:ritme/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_notification_service.dart';
@@ -81,16 +82,19 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: const HomeView(),
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.text('Fokus'), findsWidgets);
-    expect(find.text('Riwayat'), findsOneWidget);
-    expect(find.text('Tugas'), findsOneWidget);
-    expect(find.text('Setelan'), findsOneWidget);
+    expect(find.text('Focus'), findsWidgets);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Tasks'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
     for (final forbidden in [
       'Profil',
       'Rizal Suryawan',
@@ -103,13 +107,13 @@ void main() {
       expect(find.textContaining(forbidden), findsNothing);
     }
 
-    await tester.tap(find.text('Setelan'));
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -800));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tentang Ritme'), findsOneWidget);
-    expect(find.text('Hapus semua data'), findsOneWidget);
+    expect(find.text('About Ritme'), findsOneWidget);
+    expect(find.text('Delete all data'), findsOneWidget);
     expect(find.text('Catat lokasi GPS'), findsNothing);
   });
 

@@ -3,7 +3,10 @@ import 'package:ritme/services/notification_service.dart';
 /// Pengganti NotificationService untuk test tanpa plugin platform.
 class FakeNotificationService extends NotificationService {
   @override
-  Future<void> init({void Function(String? payload)? onTap}) async {}
+  Future<void> init({
+    void Function(String? payload)? onTap,
+    String? localeCode,
+  }) async {}
 
   @override
   Future<bool> requestPermission() async => true;

@@ -3,8 +3,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/app_localizations.dart';
 import 'data/app_database.dart';
 import 'repositories/local_session_repository.dart';
 import 'repositories/settings_repository.dart';
@@ -20,6 +20,7 @@ import 'widgets/welcome_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('en_US');
   await initializeDateFormatting('id_ID');
 
   final prefs = await SharedPreferences.getInstance();
@@ -28,7 +29,10 @@ Future<void> main() async {
   final settingsRepository = SettingsRepository(prefs);
 
   final notificationService = NotificationService();
-  await notificationService.init(onTap: (_) {});
+  await notificationService.init(
+    onTap: (_) {},
+    localeCode: settingsRepository.loadLocaleCode(),
+  );
 
   final audioService = AudioService();
   await audioService.init();
@@ -88,16 +92,22 @@ class RitmeApp extends StatelessWidget {
             repository: settingsRepository,
             timerViewModel: context.read<TimerViewModel>(),
             sessionRepository: localRepository,
+            onLocaleChanged: notificationService.setLocaleCode,
           ),
         ),
       ],
-      child: MaterialApp(
-        title: AppConstants.appName,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
-        darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.dark,
-        home: WelcomeGate(prefs: prefs, child: const HomeView()),
+      child: Consumer<SettingsViewModel>(
+        builder: (context, settingsVm, _) => MaterialApp(
+          title: lookupAppLocalizations(settingsVm.locale).appTitle,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          darkTheme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          locale: settingsVm.locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: WelcomeGate(prefs: prefs, child: const HomeView()),
+        ),
       ),
     );
   }

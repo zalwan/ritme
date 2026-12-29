@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
@@ -26,13 +27,14 @@ class _SettingsViewState extends State<SettingsView> {
     final theme = Theme.of(context);
     final vm = context.watch<SettingsViewModel>();
     final settings = vm.settings;
+    final l10n = AppLocalizations.of(context);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        const _SectionTitle('Durasi (menit)'),
+        _SectionTitle(l10n.settingsDurationTitle),
         _DurationSlider(
-          label: 'Fokus',
+          label: l10n.modeFocus,
           value: settings.focusMinutes,
           min: 1,
           max: 90,
@@ -40,7 +42,7 @@ class _SettingsViewState extends State<SettingsView> {
               vm.update(settings.copyWith(focusMinutes: value.round())),
         ),
         _DurationSlider(
-          label: 'Istirahat pendek',
+          label: l10n.settingsShortBreak,
           value: settings.shortBreakMinutes,
           min: 1,
           max: 30,
@@ -48,7 +50,7 @@ class _SettingsViewState extends State<SettingsView> {
               vm.update(settings.copyWith(shortBreakMinutes: value.round())),
         ),
         _DurationSlider(
-          label: 'Istirahat panjang',
+          label: l10n.settingsLongBreak,
           value: settings.longBreakMinutes,
           min: 1,
           max: 60,
@@ -56,7 +58,7 @@ class _SettingsViewState extends State<SettingsView> {
               vm.update(settings.copyWith(longBreakMinutes: value.round())),
         ),
         _DurationSlider(
-          label: 'Interval istirahat panjang (setiap … sesi)',
+          label: l10n.longBreakIntervalLabel,
           value: settings.longBreakInterval,
           min: 2,
           max: 8,
@@ -65,32 +67,56 @@ class _SettingsViewState extends State<SettingsView> {
               vm.update(settings.copyWith(longBreakInterval: value.round())),
         ),
         const SizedBox(height: 8),
-        const _SectionTitle('Otomatisasi'),
+        _SectionTitle(l10n.settingsAutomationTitle),
         _SwitchTile(
-          title: 'Mulai istirahat otomatis',
-          subtitle: 'Langsung masuk mode istirahat setelah fokus selesai',
+          title: l10n.autoStartBreaksTitle,
+          subtitle: l10n.autoStartBreaksSubtitle,
           value: settings.autoStartBreaks,
           onChanged: (value) =>
               vm.update(settings.copyWith(autoStartBreaks: value)),
         ),
         _SwitchTile(
-          title: 'Mulai fokus otomatis',
-          subtitle: 'Langsung fokus lagi setelah istirahat selesai',
+          title: l10n.autoStartFocusTitle,
+          subtitle: l10n.autoStartFocusSubtitle,
           value: settings.autoStartPomodoros,
           onChanged: (value) =>
               vm.update(settings.copyWith(autoStartPomodoros: value)),
         ),
         const SizedBox(height: 8),
-        const _SectionTitle('Sesi selesai'),
+        _SectionTitle(l10n.settingsSessionEndTitle),
         _SwitchTile(
-          title: 'Bunyi selesai',
-          subtitle: 'Putar bunyi singkat saat sesi berakhir',
+          title: l10n.soundOnFinishTitle,
+          subtitle: l10n.soundOnFinishSubtitle,
           value: settings.soundOnFinish,
           onChanged: (value) =>
               vm.update(settings.copyWith(soundOnFinish: value)),
         ),
         const SizedBox(height: 8),
-        const _SectionTitle('Data & tentang'),
+        _SectionTitle(l10n.languageTitle),
+        Card(
+          child: ListTile(
+            title: Text(l10n.languageTitle),
+            trailing: DropdownButton<String>(
+              value: vm.localeCode,
+              underline: const SizedBox.shrink(),
+              items: [
+                DropdownMenuItem(
+                  value: 'en',
+                  child: Text(l10n.languageEnglish),
+                ),
+                DropdownMenuItem(
+                  value: 'id',
+                  child: Text(l10n.languageIndonesian),
+                ),
+              ],
+              onChanged: (code) {
+                if (code != null) vm.setLocaleCode(code);
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _SectionTitle(l10n.settingsDataTitle),
         Card(
           child: Column(
             children: [
@@ -99,8 +125,8 @@ class _SettingsViewState extends State<SettingsView> {
                   Icons.info_outline_rounded,
                   color: theme.colorScheme.primary,
                 ),
-                title: const Text('Tentang Ritme'),
-                subtitle: const Text('Versi aplikasi dan kredit'),
+                title: Text(l10n.aboutRitme),
+                subtitle: Text(l10n.aboutSubtitle),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: _showAbout,
               ),
@@ -111,11 +137,11 @@ class _SettingsViewState extends State<SettingsView> {
                   color: theme.colorScheme.error,
                 ),
                 title: Text(
-                  'Hapus semua data',
+                  l10n.deleteAllData,
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
-                subtitle: const Text(
-                  'Menghapus riwayat sesi, tugas, dan pengaturan dari perangkat ini.',
+                subtitle: Text(
+                  l10n.deleteAllDataSubtitle,
                 ),
                 onTap: _confirmClearAll,
               ),
@@ -127,8 +153,7 @@ class _SettingsViewState extends State<SettingsView> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Semua data tersimpan di perangkat ini. Perubahan durasi '
-              'diterapkan saat timer dalam keadaan idle.',
+              l10n.settingsNote,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -150,14 +175,15 @@ class _SettingsViewState extends State<SettingsView> {
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final versionLabel = info == null
-        ? 'Versi tidak tersedia'
-        : 'Versi ${info.version} (${info.buildNumber})';
+        ? l10n.versionUnavailable
+        : l10n.versionLabel(info.version, info.buildNumber);
 
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Tentang Ritme'),
+        title: Text(l10n.aboutRitme),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,7 +225,7 @@ class _SettingsViewState extends State<SettingsView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tutup'),
+            child: Text(l10n.close),
           ),
         ],
       ),
@@ -207,18 +233,18 @@ class _SettingsViewState extends State<SettingsView> {
   }
 
   Future<void> _confirmClearAll() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus semua data?'),
-        content: const Text(
-          'Semua riwayat sesi, tugas, dan pengaturan akan dihapus permanen '
-          'dari perangkat ini. Tindakan ini tidak bisa dibatalkan.',
+        title: Text(l10n.deleteAllConfirmTitle),
+        content: Text(
+          l10n.deleteAllConfirmBody,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -226,7 +252,7 @@ class _SettingsViewState extends State<SettingsView> {
               backgroundColor: Theme.of(dialogContext).colorScheme.error,
               foregroundColor: Theme.of(dialogContext).colorScheme.onError,
             ),
-            child: const Text('Hapus'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -236,7 +262,7 @@ class _SettingsViewState extends State<SettingsView> {
     await context.read<SettingsViewModel>().clearAllData();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Semua data sudah dihapus.')),
+      SnackBar(content: Text(l10n.dataDeleted)),
     );
   }
 }
@@ -280,6 +306,7 @@ class _DurationSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -298,7 +325,7 @@ class _DurationSlider extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '$value mnt',
+                  l10n.minutesShort(value),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: theme.colorScheme.primary,

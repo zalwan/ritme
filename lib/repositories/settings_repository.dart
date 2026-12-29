@@ -35,6 +35,14 @@ class SettingsRepository {
     await _prefs.setBool('${_prefix}sound', settings.soundOnFinish);
   }
 
+  static const String localeKey = '${_prefix}localeCode';
+
+  String loadLocaleCode() => _prefs.getString(localeKey) ?? 'en';
+
+  Future<void> saveLocaleCode(String code) async {
+    await _prefs.setString(localeKey, code);
+  }
+
   static const String selectedTaskKey = '${_prefix}selectedTaskId';
 
   String? loadSelectedTaskId() => _prefs.getString(selectedTaskKey);

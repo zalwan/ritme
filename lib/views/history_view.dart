@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/pomodoro_session.dart';
+import '../l10n/app_localizations.dart';
 import '../viewmodels/history_viewmodel.dart';
 import '../widgets/session_tile.dart';
 import '../widgets/statistics_panel.dart';
@@ -15,6 +16,7 @@ class HistoryView extends StatelessWidget {
     final scheme = theme.colorScheme;
     final vm = context.watch<HistoryViewModel>();
     final sessions = vm.sessions;
+    final l10n = AppLocalizations.of(context);
 
     return CustomScrollView(
       slivers: [
@@ -27,7 +29,7 @@ class HistoryView extends StatelessWidget {
                 const StatisticsPanel(),
                 const SizedBox(height: 24),
                 Text(
-                  'Riwayat sesi',
+                  l10n.historyTitle,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -35,8 +37,8 @@ class HistoryView extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   sessions.isEmpty
-                      ? 'Belum ada sesi yang tercatat.'
-                      : '${sessions.length} sesi tercatat di perangkat ini.',
+                      ? l10n.historyEmptyCount
+                      : l10n.historyCount(sessions.length),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -60,15 +62,14 @@ class HistoryView extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Belum ada riwayat',
+                    l10n.historyEmptyTitle,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Selesaikan sesi fokus pertamamu dari menu Fokus, '
-                    'lalu riwayatnya akan muncul di sini.',
+                    l10n.historyEmptyBody,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -101,24 +102,25 @@ class HistoryView extends StatelessWidget {
     HistoryViewModel vm,
     PomodoroSession session,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus sesi?'),
+        title: Text(l10n.deleteSessionTitle),
         content: Text(
-          'Sesi ${session.mode.label} pukul '
-          '${session.finishedAt.hour.toString().padLeft(2, '0')}:'
-          '${session.finishedAt.minute.toString().padLeft(2, '0')} '
-          'akan dihapus dari riwayat.',
+          l10n.deleteSessionBody(
+            session.mode.labelFor(AppLocalizations.of(dialogContext)),
+            '${session.finishedAt.hour.toString().padLeft(2, '0')}:${session.finishedAt.minute.toString().padLeft(2, '0')}',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hapus'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -129,9 +131,9 @@ class HistoryView extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Sesi dihapus dari riwayat.'),
+        content: Text(l10n.sessionDeleted),
         action: SnackBarAction(
-          label: 'Urungkan',
+          label: l10n.undo,
           onPressed: () => vm.restoreSession(session),
         ),
       ),
@@ -139,20 +141,21 @@ class HistoryView extends StatelessWidget {
   }
 
   void _showDetail(BuildContext context, PomodoroSession session) {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(session.mode.label),
+        title: Text(session.mode.labelFor(AppLocalizations.of(dialogContext))),
         content: Text(
-          'Durasi terencana: ${session.plannedDurationSeconds ~/ 60} menit\n'
-          'Durasi aktual: ${formatDurationShort(Duration(seconds: session.actualDurationSeconds))}\n'
-          'Status: ${session.completed ? 'Selesai penuh' : 'Dilewati / sebagian'}'
-          '${session.taskTitle == null ? '' : '\nTugas: ${session.taskTitle}'}',
+          '${l10n.sessionDetailPlanned(session.plannedDurationSeconds ~/ 60)}\n'
+          '${l10n.sessionDetailActual(formatDurationShort(Duration(seconds: session.actualDurationSeconds)))}\n'
+          '${session.completed ? l10n.sessionDetailStatusCompleted : l10n.sessionDetailStatusSkipped}'
+          '${session.taskTitle == null ? '' : '\n${l10n.sessionTaskLabel(session.taskTitle!)}'}',
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tutup'),
+            child: Text(l10n.close),
           ),
         ],
       ),

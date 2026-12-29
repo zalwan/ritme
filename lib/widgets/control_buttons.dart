@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 import '../viewmodels/timer_viewmodel.dart';
 
@@ -16,6 +17,7 @@ class ControlButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final isRunning = phase == TimerPhase.running;
 
     final Widget mainIcon = switch (phase) {
@@ -27,7 +29,7 @@ class ControlButtons extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         IconButton.filledTonal(
-          tooltip: 'Reset',
+          tooltip: l10n.tooltipReset,
           onPressed: phase == TimerPhase.idle ? null : () => onIntent('reset'),
           icon: const Icon(Icons.restart_alt_rounded),
           style: IconButton.styleFrom(
@@ -63,7 +65,7 @@ class ControlButtons extends StatelessWidget {
         ),
         const SizedBox(width: 18),
         IconButton.filledTonal(
-          tooltip: 'Lewati sesi',
+          tooltip: l10n.tooltipSkipSession,
           onPressed: phase == TimerPhase.idle ? null : () => onIntent('skip'),
           icon: const Icon(Icons.skip_next_rounded),
           style: IconButton.styleFrom(

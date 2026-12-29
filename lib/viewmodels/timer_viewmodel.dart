@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+
+import '../l10n/app_localizations.dart';
 
 import '../models/pomodoro_session.dart';
 import '../models/timer_mode.dart';
@@ -89,12 +92,15 @@ class TimerViewModel extends ChangeNotifier {
     return value.clamp(0.0, 1.0);
   }
 
+  AppLocalizations get _l10n =>
+      lookupAppLocalizations(Locale(_settingsRepository.loadLocaleCode()));
+
   String? get finishLabel {
     final at = _finishAt;
     if (at == null || _phase != TimerPhase.running) return null;
     final hh = at.hour.toString().padLeft(2, '0');
     final mm = at.minute.toString().padLeft(2, '0');
-    return 'Selesai pukul $hh:$mm';
+    return _l10n.finishAtTime('$hh:$mm');
   }
 
   void consumeNotice() {
@@ -137,7 +143,7 @@ class TimerViewModel extends ChangeNotifier {
     _lastNotifiedSecond = null;
     await _notifications.cancelSessionNotification();
     await _notifications.showTimerPaused(
-      modeLabel: _mode.label,
+      modeLabel: _mode.labelFor(_l10n),
       remaining: _remaining,
     );
     notifyListeners();
@@ -246,11 +252,15 @@ class TimerViewModel extends ChangeNotifier {
       await _audio.playFinishChime(enabled: true);
     }
 
+    final modeLabel = _mode.labelFor(_l10n);
     _notice = !completed
-        ? 'Sesi ${_mode.label} dilewati.'
+        ? _l10n.sessionSkippedNotice(modeLabel)
         : taskEstimateReached && incrementedTaskTitle != null
-        ? 'Sesi ${_mode.label} selesai. "$incrementedTaskTitle" mencapai estimasi!'
-        : 'Sesi ${_mode.label} selesai. Kerja bagus!';
+        ? _l10n.sessionCompletedTaskReachedNotice(
+            modeLabel,
+            incrementedTaskTitle,
+          )
+        : _l10n.sessionCompletedNotice(modeLabel);
 
     final nextMode = _nextModeAfter(_mode);
     _mode = nextMode;
@@ -297,9 +307,12 @@ class TimerViewModel extends ChangeNotifier {
     final mm = at.minute.toString().padLeft(2, '0');
     final left = remaining ?? _remaining;
     await _notifications.showTimerCountdown(
-      modeLabel: _mode.label,
+      modeLabel: _mode.labelFor(_l10n),
       finishAt: at,
-      body: 'Sisa waktu ${_formatCountdown(left)} • selesai pukul $hh:$mm',
+      body: _l10n.notificationTimeRemaining(
+        _formatCountdown(left),
+        '$hh:$mm',
+      ),
     );
   }
 
@@ -313,12 +326,11 @@ class TimerViewModel extends ChangeNotifier {
   Future<void> _scheduleNotification() async {
     final at = _finishAt;
     if (at == null) return;
+    final modeLabel = _mode.labelFor(_l10n);
     await _notifications.scheduleSessionFinished(
       finishAt: at,
-      title: 'Sesi ${_mode.label} selesai',
-      body:
-          'Waktu ${_mode.label.toLowerCase()} sudah habis. '
-          'Buka Ritme untuk melanjutkan.',
+      title: _l10n.notificationSessionFinishedTitle(modeLabel),
+      body: _l10n.notificationSessionFinishedBody(modeLabel.toLowerCase()),
     );
   }
 

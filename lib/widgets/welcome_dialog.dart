@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
+import '../l10n/app_localizations.dart';
 
 class WelcomeGate extends StatefulWidget {
   const WelcomeGate({super.key, required this.prefs, required this.child});
@@ -47,16 +48,12 @@ Future<void> showWelcomeDialogIfNeeded(
           fit: BoxFit.cover,
         ),
       ),
-      title: const Text('Selamat datang di Ritme'),
-      content: const Text(
-        'Fokus, jeda, dan selesaikan tugasmu dengan ritme yang tepat.\n\n'
-        'Mulai sesi fokus, atur durasi sesuai kebutuhan, lalu pantau '
-        'progres belajarmu di menu Riwayat.',
-      ),
+      title: Text(AppLocalizations.of(dialogContext).welcomeTitle),
+      content: Text(AppLocalizations.of(dialogContext).welcomeBody),
       actions: [
         FilledButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Mulai'),
+          child: Text(AppLocalizations.of(dialogContext).welcomeStart),
         ),
       ],
     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/pomodoro_session.dart';
+import '../l10n/app_localizations.dart';
 
 String formatDurationShort(Duration duration) {
   final totalSeconds = duration.inSeconds;
@@ -28,9 +29,10 @@ class SessionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final modeColor = session.mode.color;
+    final l10n = AppLocalizations.of(context);
     final dateLabel = DateFormat(
       'EEEE, d MMM yyyy • HH:mm',
-      'id_ID',
+      Localizations.localeOf(context).toString(),
     ).format(session.finishedAt);
     final durationLabel = formatDurationShort(
       Duration(seconds: session.actualDurationSeconds),
@@ -54,7 +56,7 @@ class SessionTile extends StatelessWidget {
           ),
         ),
         title: Text(
-          session.mode.label,
+          session.mode.labelFor(l10n),
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -62,7 +64,7 @@ class SessionTile extends StatelessWidget {
         subtitle: Text(
           session.taskTitle == null
               ? dateLabel
-              : '$dateLabel\nTugas: ${session.taskTitle}',
+              : '$dateLabel\n${l10n.sessionTaskLabel(session.taskTitle!)}',
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),

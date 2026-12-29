@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 
 import '../viewmodels/history_viewmodel.dart';
 import 'session_tile.dart' show formatDurationShort;
@@ -12,6 +13,7 @@ class StatisticsPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final vm = context.watch<HistoryViewModel>();
+    final l10n = AppLocalizations.of(context);
     final week = vm.last7DaysFocusMinutes;
     final maxMinutes = week.fold<int>(0, (a, b) => a > b ? a : b);
 
@@ -22,7 +24,7 @@ class StatisticsPanel extends StatelessWidget {
           children: [
             Expanded(
               child: _StatCard(
-                title: 'Fokus hari ini',
+                title: l10n.statTodayFocus,
                 value: formatDurationShort(vm.todayFocusDuration),
                 icon: Icons.today_rounded,
               ),
@@ -30,7 +32,7 @@ class StatisticsPanel extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _StatCard(
-                title: 'Total sesi fokus',
+                title: l10n.statTotalFocusSessions,
                 value: '${vm.totalFocusSessions}',
                 icon: Icons.center_focus_strong,
               ),
@@ -39,21 +41,21 @@ class StatisticsPanel extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _StatCard(
-          title: 'Total waktu fokus',
+          title: l10n.statTotalFocusTime,
           value: formatDurationShort(vm.totalFocusDuration),
           icon: Icons.timer_outlined,
           wide: true,
         ),
         const SizedBox(height: 24),
         Text(
-          '7 hari terakhir',
+          l10n.last7DaysTitle,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'Menit fokus per hari (hari ini di kanan).',
+          l10n.last7DaysSubtitle,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -123,8 +125,8 @@ class StatisticsPanel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     vm.totalFocusSessions == 0
-                        ? 'Mulai sesi fokus pertamamu untuk melihat statistik mingguan di sini.'
-                        : 'Konsistensi kecil setiap hari mengalahkan sesi panjang yang jarang. Pertahankan ritmenya!',
+                        ? l10n.statTipEmpty
+                        : l10n.statTipConsistent,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

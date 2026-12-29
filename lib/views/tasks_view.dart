@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/task_item.dart';
+import '../l10n/app_localizations.dart';
 import '../viewmodels/task_viewmodel.dart';
 
 class TasksView extends StatelessWidget {
@@ -11,6 +12,7 @@ class TasksView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final vm = context.watch<TaskViewModel>();
+    final l10n = AppLocalizations.of(context);
     final all = vm.tasks;
 
     return Scaffold(
@@ -18,7 +20,7 @@ class TasksView extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showTaskForm(context),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Tugas baru'),
+        label: Text(l10n.newTask),
       ),
       body: all.isEmpty
           ? Center(
@@ -34,15 +36,14 @@ class TasksView extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Belum ada tugas',
+                      l10n.tasksEmptyTitle,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Tekan tombol Tugas baru untuk mencatat pekerjaan yang '
-                      'ingin kamu selesaikan.',
+                      l10n.tasksEmptyBody,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -65,6 +66,7 @@ class TasksView extends StatelessWidget {
 
   Future<void> _showTaskForm(BuildContext context, {TaskItem? editing}) async {
     final vm = context.read<TaskViewModel>();
+    final l10n = AppLocalizations.of(context);
     final titleController = TextEditingController(text: editing?.title ?? '');
     final notesController = TextEditingController(text: editing?.notes ?? '');
     var estimated = editing?.estimatedPomodoros ?? 1;
@@ -73,7 +75,7 @@ class TasksView extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setLocalState) => AlertDialog(
-          title: Text(editing == null ? 'Tugas baru' : 'Ubah tugas'),
+          title: Text(editing == null ? l10n.newTask : l10n.editTask),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -82,9 +84,9 @@ class TasksView extends StatelessWidget {
                 TextField(
                   controller: titleController,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama tugas',
-                    hintText: 'cth. Menulis laporan mingguan',
+                  decoration: InputDecoration(
+                    labelText: l10n.taskNameLabel,
+                    hintText: l10n.taskNameHint,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -92,14 +94,14 @@ class TasksView extends StatelessWidget {
                   controller: notesController,
                   minLines: 1,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan (opsional)',
+                  decoration: InputDecoration(
+                    labelText: l10n.taskNotesLabel,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Text('Estimasi Pomodoro'),
+                    Text(l10n.estimatedPomodorosLabel),
                     const Spacer(),
                     IconButton(
                       onPressed: estimated > 1
@@ -127,7 +129,7 @@ class TasksView extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () async {
@@ -152,7 +154,7 @@ class TasksView extends StatelessWidget {
                   Navigator.pop(dialogContext);
                 }
               },
-              child: const Text('Simpan'),
+              child: Text(l10n.save),
             ),
           ],
         ),
@@ -171,6 +173,7 @@ class _TaskTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final vm = context.read<TaskViewModel>();
+    final l10n = AppLocalizations.of(context);
     final progress = task.estimatedPomodoros <= 0
         ? 0.0
         : (task.completedPomodoros / task.estimatedPomodoros).clamp(0.0, 1.0);
@@ -225,7 +228,7 @@ class _TaskTile extends StatelessWidget {
                   task.estimatedPomodoros > 0) ...[
                 const SizedBox(height: 6),
                 Text(
-                  'Estimasi tercapai — tandai selesai bila sudah beres.',
+                  l10n.estimateReachedNote,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.secondary,
                     fontWeight: FontWeight.w700,
@@ -239,13 +242,13 @@ class _TaskTile extends StatelessWidget {
           spacing: 2,
           children: [
             IconButton(
-              tooltip: 'Ubah',
+              tooltip: l10n.editTask,
               onPressed: () =>
                   TasksView()._showTaskForm(context, editing: task),
               icon: const Icon(Icons.edit_outlined, size: 20),
             ),
             IconButton(
-              tooltip: 'Hapus',
+              tooltip: l10n.delete,
               onPressed: () => _confirmDelete(context, task),
               icon: const Icon(Icons.delete_outline, size: 20),
               color: scheme.error,
@@ -258,19 +261,20 @@ class _TaskTile extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context, TaskItem task) async {
     final vm = context.read<TaskViewModel>();
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus tugas?'),
-        content: Text('Tugas "${task.title}" akan dihapus permanen.'),
+        title: Text(l10n.deleteTaskTitle),
+        content: Text(l10n.deleteTaskBody(task.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hapus'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -280,6 +284,6 @@ class _TaskTile extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Tugas "${task.title}" dihapus.')));
+    ).showSnackBar(SnackBar(content: Text(l10n.taskDeleted(task.title))));
   }
 }

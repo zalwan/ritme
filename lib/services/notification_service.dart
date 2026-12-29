@@ -1,11 +1,14 @@
+import 'dart:async' show unawaited;
 import 'dart:isolate';
-import 'dart:ui' show IsolateNameServer;
+import 'dart:ui' show IsolateNameServer, Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+
+import '../l10n/app_localizations.dart';
 
 const String timerActionPortName = 'ritme_notification_actions';
 
@@ -26,10 +29,21 @@ class NotificationService {
   static const int sessionNotificationId = 1001;
   static const int timerNotificationId = 1003;
   static const String channelId = 'pomodoro_session';
-  static const String channelName = 'Sesi Pomodoro';
   static const String timerChannelId = 'pomodoro_timer_v2';
-  static const String timerChannelName = 'Timer Berjalan';
   static const String oldTimerChannelId = 'pomodoro_timer';
+
+  String _localeCode = 'en';
+
+  AppLocalizations get _l10n =>
+      lookupAppLocalizations(Locale(_localeCode));
+
+  String get channelName => _l10n.notifChannelSessionName;
+  String get timerChannelName => _l10n.notifChannelTimerName;
+
+  void setLocaleCode(String code) {
+    _localeCode = code;
+    if (_initialized) unawaited(_createChannels());
+  }
 
   bool _initialized = false;
   ReceivePort? _timerActionPort;
@@ -55,7 +69,11 @@ class NotificationService {
     });
   }
 
-  Future<void> init({void Function(String? payload)? onTap}) async {
+  Future<void> init({
+    void Function(String? payload)? onTap,
+    String? localeCode,
+  }) async {
+    if (localeCode != null) _localeCode = localeCode;
     if (_initialized) return;
     try {
       tz_data.initializeTimeZones();
@@ -83,34 +101,38 @@ class NotificationService {
             notificationBackgroundResponseHandler,
       );
       _setupTimerActionPort();
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await android?.deleteNotificationChannel(channelId: oldTimerChannelId);
-      await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          channelId,
-          channelName,
-          description: 'Pengingat sesi Pomodoro selesai',
-          importance: Importance.high,
-        ),
-      );
-      await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          timerChannelId,
-          timerChannelName,
-          description: 'Status hitung mundur sesi yang sedang berjalan',
-          importance: Importance.defaultImportance,
-          playSound: false,
-          enableVibration: false,
-          showBadge: false,
-        ),
-      );
+      await _createChannels();
       _initialized = true;
     } catch (e) {
       debugPrint('NotificationService.init gagal: $e');
     }
+  }
+
+  Future<void> _createChannels() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+      AndroidFlutterLocalNotificationsPlugin
+    >();
+    if (android == null) return;
+    await android.deleteNotificationChannel(channelId: oldTimerChannelId);
+    await android.createNotificationChannel(
+      AndroidNotificationChannel(
+        channelId,
+        channelName,
+        description: _l10n.notifChannelSessionDesc,
+        importance: Importance.high,
+      ),
+    );
+    await android.createNotificationChannel(
+      AndroidNotificationChannel(
+        timerChannelId,
+        timerChannelName,
+        description: _l10n.notifChannelTimerDesc,
+        importance: Importance.defaultImportance,
+        playSound: false,
+        enableVibration: false,
+        showBadge: false,
+      ),
+    );
   }
 
   Future<bool> requestPermission() async {
@@ -139,7 +161,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         channelId,
         channelName,
-        channelDescription: 'Pengingat sesi Pomodoro selesai',
+        channelDescription: _l10n.notifChannelSessionDesc,
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -186,7 +208,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         timerChannelId,
         timerChannelName,
-        channelDescription: 'Status hitung mundur sesi yang sedang berjalan',
+        channelDescription: _l10n.notifChannelTimerDesc,
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
         ongoing: true,
@@ -199,15 +221,15 @@ class NotificationService {
         visibility: NotificationVisibility.public,
         playSound: false,
         enableVibration: false,
-        actions: const [
+        actions: [
           AndroidNotificationAction(
             'pause',
-            'Jeda',
+            _l10n.notifActionPause,
             cancelNotification: false,
           ),
           AndroidNotificationAction(
             'skip',
-            'Lewati',
+            _l10n.notifActionSkip,
             cancelNotification: false,
           ),
         ],
@@ -216,7 +238,7 @@ class NotificationService {
     try {
       await _plugin.show(
         id: timerNotificationId,
-        title: 'Sesi $modeLabel berjalan',
+        title: _l10n.notifSessionRunningTitle(modeLabel),
         body: body,
         notificationDetails: details,
         payload: 'timer_running',
@@ -235,7 +257,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         timerChannelId,
         timerChannelName,
-        channelDescription: 'Status hitung mundur sesi yang sedang berjalan',
+        channelDescription: _l10n.notifChannelTimerDesc,
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
         ongoing: true,
@@ -245,15 +267,15 @@ class NotificationService {
         visibility: NotificationVisibility.public,
         playSound: false,
         enableVibration: false,
-        actions: const [
+        actions: [
           AndroidNotificationAction(
             'resume',
-            'Lanjutkan',
+            _l10n.notifActionResume,
             cancelNotification: false,
           ),
           AndroidNotificationAction(
             'skip',
-            'Lewati',
+            _l10n.notifActionSkip,
             cancelNotification: false,
           ),
         ],
@@ -262,8 +284,8 @@ class NotificationService {
     try {
       await _plugin.show(
         id: timerNotificationId,
-        title: 'Sesi $modeLabel dijeda',
-        body: 'Sisa waktu ${_formatClock(remaining)}',
+        title: _l10n.notifSessionPausedTitle(modeLabel),
+        body: _l10n.notificationRemainingTime(_formatClock(remaining)),
         notificationDetails: details,
         payload: 'timer_paused',
       );
