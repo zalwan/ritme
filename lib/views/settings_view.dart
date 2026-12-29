@@ -189,7 +189,7 @@ class _SettingsViewState extends State<SettingsView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppConstants.appName,
+              l10n.appTitle,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -203,12 +203,12 @@ class _SettingsViewState extends State<SettingsView> {
             ),
             const SizedBox(height: 12),
             Text(
-              AppConstants.appTagline,
+              l10n.appTagline,
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
             Text(
-              'Dikembangkan oleh',
+              l10n.developedBy,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
