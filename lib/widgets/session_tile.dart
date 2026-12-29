@@ -60,11 +60,7 @@ class SessionTile extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          [
-            dateLabel,
-            if (session.locationLabel != null) session.locationLabel!,
-            session.synced ? 'Tersinkron' : 'Lokal saja',
-          ].join('\n'),
+          dateLabel,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),

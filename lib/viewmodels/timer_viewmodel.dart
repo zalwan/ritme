@@ -9,7 +9,6 @@ import '../models/timer_settings.dart';
 import '../repositories/session_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../services/audio_service.dart';
-import '../services/location_service.dart';
 import '../services/notification_service.dart';
 import '../services/timer_service.dart';
 
@@ -23,15 +22,11 @@ class TimerViewModel extends ChangeNotifier {
     required this._settingsRepository,
     required NotificationService notificationService,
     required AudioService audioService,
-    required LocationService locationService,
     Uuid? uuid,
-    String Function()? currentUserId,
   }) : _timer = timerService,
        _notifications = notificationService,
        _audio = audioService,
-       _location = locationService,
-       _uuid = uuid ?? const Uuid(),
-       _currentUserId = currentUserId ?? (() => 'guest') {
+       _uuid = uuid ?? const Uuid() {
     _notifications.setTimerActionHandler(_handleNotificationAction);
     _settings = _settingsRepository.load();
     _remaining = _settings.durationFor(_mode);
@@ -54,9 +49,7 @@ class TimerViewModel extends ChangeNotifier {
   final SettingsRepository _settingsRepository;
   final NotificationService _notifications;
   final AudioService _audio;
-  final LocationService _location;
   final Uuid _uuid;
-  final String Function() _currentUserId;
 
   final List<StreamSubscription<dynamic>> _subscriptions = [];
 
@@ -67,7 +60,6 @@ class TimerViewModel extends ChangeNotifier {
   Duration _currentTotal = const Duration(minutes: 25);
   int _completedPomodoros = 0;
   DateTime? _finishAt;
-  LocationSnapshot? _pendingLocation;
   String? _notice;
   int? _lastNotifiedSecond;
 
@@ -114,10 +106,6 @@ class TimerViewModel extends ChangeNotifier {
     _currentTotal = total;
     _remaining = total;
     _finishAt = DateTime.now().add(total);
-
-    if (_settings.recordLocation && _pendingLocation == null) {
-      _pendingLocation = await _location.currentPosition();
-    }
 
     _timer.start(total);
     _phase = TimerPhase.running;
@@ -169,7 +157,6 @@ class TimerViewModel extends ChangeNotifier {
     _remaining = _settings.durationFor(_mode);
     _currentTotal = _remaining;
     _finishAt = null;
-    _pendingLocation = null;
     _lastNotifiedSecond = null;
     await _notifications.cancelSessionNotification();
     await _notifications.cancelTimerNotification();
@@ -191,9 +178,14 @@ class TimerViewModel extends ChangeNotifier {
     required bool completed,
     required bool viaSkip,
   }) async {
+    final elapsedSeconds = (_currentTotal.inSeconds - _remaining.inSeconds)
+        .clamp(0, _currentTotal.inSeconds);
+    final actualSeconds = completed ? _currentTotal.inSeconds : elapsedSeconds;
+
     _timer.reset();
     _phase = TimerPhase.finished;
     _remaining = Duration.zero;
+    _finishAt = null;
     _lastNotifiedSecond = null;
     final finishedAt = DateTime.now();
 
@@ -201,22 +193,13 @@ class TimerViewModel extends ChangeNotifier {
     await _notifications.cancelTimerNotification();
     await _settingsRepository.clearTimerCheckpoint();
 
-    final elapsedSeconds = _currentTotal.inSeconds - _remaining.inSeconds;
-    final actualSeconds = completed
-        ? _currentTotal.inSeconds
-        : elapsedSeconds.clamp(0, _currentTotal.inSeconds);
-
     final session = PomodoroSession(
       id: _uuid.v4(),
-      userId: _currentUserId(),
       mode: _mode,
       plannedDurationSeconds: _currentTotal.inSeconds,
       actualDurationSeconds: actualSeconds,
       completed: completed,
       finishedAt: finishedAt,
-      latitude: _pendingLocation?.latitude,
-      longitude: _pendingLocation?.longitude,
-      locationLabel: _pendingLocation?.label,
     );
     await _repository.saveSession(session);
 
@@ -236,7 +219,6 @@ class TimerViewModel extends ChangeNotifier {
     _mode = nextMode;
     _remaining = _settings.durationFor(_mode);
     _currentTotal = _remaining;
-    _pendingLocation = null;
 
     final shouldAutoStart =
         (_mode.isBreak && _settings.autoStartBreaks) ||

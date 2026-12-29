@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String _welcomeSeenKey = 'ritme.welcomeSeen';
+import '../core/constants/app_constants.dart';
 
 class WelcomeGate extends StatefulWidget {
   const WelcomeGate({super.key, required this.prefs, required this.child});
@@ -31,7 +31,7 @@ Future<void> showWelcomeDialogIfNeeded(
   BuildContext context,
   SharedPreferences prefs,
 ) async {
-  if (prefs.getBool(_welcomeSeenKey) ?? false) return;
+  if (prefs.getBool(AppConstants.welcomeSeenKey) ?? false) return;
   if (!context.mounted) return;
 
   await showDialog<void>(
@@ -62,5 +62,5 @@ Future<void> showWelcomeDialogIfNeeded(
     ),
   );
 
-  await prefs.setBool(_welcomeSeenKey, true);
+  await prefs.setBool(AppConstants.welcomeSeenKey, true);
 }

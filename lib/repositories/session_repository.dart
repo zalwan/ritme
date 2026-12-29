@@ -10,10 +10,6 @@ abstract interface class SessionRepository {
 
   Future<void> deleteSession(String id);
 
-  Future<List<PomodoroSession>> getUnsyncedSessions();
-
-  Future<void> markSessionSynced(String id);
-
   Stream<List<TaskItem>> watchTasks();
 
   Future<List<TaskItem>> getTasks();
@@ -22,7 +18,5 @@ abstract interface class SessionRepository {
 
   Future<void> deleteTask(String id);
 
-  Future<List<TaskItem>> getUnsyncedTasks();
-
-  Future<void> markTaskSynced(String id);
+  Future<void> clearAll();
 }

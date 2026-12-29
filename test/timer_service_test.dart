@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uas_rizal/services/timer_service.dart';
+import 'package:ritme/services/timer_service.dart';
 
 void main() {
   group('TimerService (anti-drift)', () {

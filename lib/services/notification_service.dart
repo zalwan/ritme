@@ -1,7 +1,6 @@
 import 'dart:isolate';
 import 'dart:ui' show IsolateNameServer;
 
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -25,7 +24,6 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
 
   static const int sessionNotificationId = 1001;
-  static const int fcmNotificationId = 1002;
   static const int timerNotificationId = 1003;
   static const String channelId = 'pomodoro_session';
   static const String channelName = 'Sesi Pomodoro';
@@ -94,7 +92,7 @@ class NotificationService {
         const AndroidNotificationChannel(
           channelId,
           channelName,
-          description: 'Pesan FCM dan pengingat sesi Pomodoro',
+          description: 'Pengingat sesi Pomodoro selesai',
           importance: Importance.high,
         ),
       );
@@ -126,34 +124,6 @@ class NotificationService {
       return await android.requestNotificationsPermission() ?? true;
     } catch (_) {
       return false;
-    }
-  }
-
-  Future<void> showFcmMessage(RemoteMessage message) async {
-    if (!_initialized) await init();
-    final title =
-        message.notification?.title ?? message.data['title']?.toString() ?? 'Pesan baru';
-    final body =
-        message.notification?.body ?? message.data['body']?.toString() ?? '';
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        channelId,
-        channelName,
-        channelDescription: 'Pesan FCM dan pengingat sesi Pomodoro',
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-    );
-    try {
-      await _plugin.show(
-        id: fcmNotificationId,
-        title: title,
-        body: body,
-        notificationDetails: details,
-        payload: 'fcm_message',
-      );
-    } catch (e) {
-      debugPrint('NotificationService.showFcmMessage gagal: $e');
     }
   }
 

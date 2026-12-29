@@ -41,8 +41,8 @@ class TasksView extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Tekan tombol Tugas baru untuk menambahkan tugas '
-                      'belajarmu, misalnya "Review Mobile Programming".',
+                      'Tekan tombol Tugas baru untuk mencatat pekerjaan yang '
+                      'ingin kamu selesaikan.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -84,7 +84,7 @@ class TasksView extends StatelessWidget {
                   autofocus: true,
                   decoration: const InputDecoration(
                     labelText: 'Nama tugas',
-                    hintText: 'cth. Belajar Flutter MVVM',
+                    hintText: 'cth. Menulis laporan mingguan',
                   ),
                 ),
                 const SizedBox(height: 14),

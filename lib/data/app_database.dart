@@ -7,16 +7,11 @@ part 'app_database.g.dart';
 @DataClassName('SessionRow')
 class PomodoroSessions extends Table {
   TextColumn get id => text()();
-  TextColumn get userId => text().withDefault(const Constant('guest'))();
   TextColumn get mode => text()();
   IntColumn get plannedDurationSeconds => integer()();
   IntColumn get actualDurationSeconds => integer()();
   BoolColumn get completed => boolean().withDefault(const Constant(false))();
   DateTimeColumn get finishedAt => dateTime()();
-  RealColumn get latitude => real().nullable()();
-  RealColumn get longitude => real().nullable()();
-  TextColumn get locationLabel => text().nullable()();
-  BoolColumn get synced => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -25,7 +20,6 @@ class PomodoroSessions extends Table {
 @DataClassName('TaskRow')
 class TaskItems extends Table {
   TextColumn get id => text()();
-  TextColumn get userId => text().withDefault(const Constant('guest'))();
   TextColumn get title => text()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get isDone => boolean().withDefault(const Constant(false))();
@@ -34,7 +28,6 @@ class TaskItems extends Table {
       integer().withDefault(const Constant(1))();
   IntColumn get completedPomodoros =>
       integer().withDefault(const Constant(0))();
-  BoolColumn get synced => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -44,7 +37,7 @@ class TaskItems extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  factory AppDatabase.local() => AppDatabase(driftDatabase(name: 'uas_rizal'));
+  factory AppDatabase.local() => AppDatabase(driftDatabase(name: 'ritme'));
 
   factory AppDatabase.memory() =>
       AppDatabase(NativeDatabase.memory(logStatements: false));
@@ -66,9 +59,6 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteSession(String id) =>
       (delete(pomodoroSessions)..where((t) => t.id.equals(id))).go();
 
-  Future<List<SessionRow>> getUnsyncedSessions() =>
-      (select(pomodoroSessions)..where((t) => t.synced.equals(false))).get();
-
   Stream<List<TaskRow>> watchTasks() => (select(
     taskItems,
   )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
@@ -83,6 +73,8 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteTask(String id) =>
       (delete(taskItems)..where((t) => t.id.equals(id))).go();
 
-  Future<List<TaskRow>> getUnsyncedTasks() =>
-      (select(taskItems)..where((t) => t.synced.equals(false))).get();
+  Future<void> clearAll() => transaction(() async {
+    await delete(pomodoroSessions).go();
+    await delete(taskItems).go();
+  });
 }

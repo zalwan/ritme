@@ -146,9 +146,7 @@ class HistoryView extends StatelessWidget {
         content: Text(
           'Durasi terencana: ${session.plannedDurationSeconds ~/ 60} menit\n'
           'Durasi aktual: ${formatDurationShort(Duration(seconds: session.actualDurationSeconds))}\n'
-          'Status: ${session.completed ? 'Selesai penuh' : 'Dilewati / sebagian'}\n'
-          'Lokasi GPS: ${session.locationLabel ?? '-'}\n'
-          'Sinkronisasi: ${session.synced ? 'Sudah ke Supabase' : 'Baru di perangkat ini'}',
+          'Status: ${session.completed ? 'Selesai penuh' : 'Dilewati / sebagian'}',
         ),
         actions: [
           FilledButton(

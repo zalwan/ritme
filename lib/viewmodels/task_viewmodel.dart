@@ -7,12 +7,8 @@ import '../models/task_item.dart';
 import '../repositories/session_repository.dart';
 
 class TaskViewModel extends ChangeNotifier {
-  TaskViewModel(
-    this._repository, {
-    Uuid? uuid,
-    String Function()? currentUserId,
-  }) : _uuid = uuid ?? const Uuid(),
-       _currentUserId = currentUserId ?? (() => 'guest') {
+  TaskViewModel(this._repository, {Uuid? uuid})
+    : _uuid = uuid ?? const Uuid() {
     _subscription = _repository.watchTasks().listen((tasks) {
       _tasks = tasks;
       notifyListeners();
@@ -21,7 +17,6 @@ class TaskViewModel extends ChangeNotifier {
 
   final SessionRepository _repository;
   final Uuid _uuid;
-  final String Function() _currentUserId;
   late final StreamSubscription<List<TaskItem>> _subscription;
 
   List<TaskItem> _tasks = [];
@@ -37,7 +32,6 @@ class TaskViewModel extends ChangeNotifier {
   }) async {
     final task = TaskItem(
       id: _uuid.v4(),
-      userId: _currentUserId(),
       title: title.trim(),
       notes: notes.trim(),
       isDone: false,

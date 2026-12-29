@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/constants/app_constants.dart';
 import '../models/timer_settings.dart';
 
 class SettingsRepository {
@@ -7,7 +8,7 @@ class SettingsRepository {
 
   final SharedPreferences _prefs;
 
-  static const String _prefix = 'uas_rizal.settings.';
+  static const String _prefix = 'ritme.settings.';
 
   TimerSettings load() {
     return TimerSettings(
@@ -18,8 +19,6 @@ class SettingsRepository {
       autoStartBreaks: _prefs.getBool('${_prefix}autoBreaks') ?? false,
       autoStartPomodoros: _prefs.getBool('${_prefix}autoPomodoros') ?? false,
       soundOnFinish: _prefs.getBool('${_prefix}sound') ?? true,
-      vibrateOnFinish: _prefs.getBool('${_prefix}vibrate') ?? true,
-      recordLocation: _prefs.getBool('${_prefix}location') ?? true,
     );
   }
 
@@ -34,8 +33,6 @@ class SettingsRepository {
       settings.autoStartPomodoros,
     );
     await _prefs.setBool('${_prefix}sound', settings.soundOnFinish);
-    await _prefs.setBool('${_prefix}vibrate', settings.vibrateOnFinish);
-    await _prefs.setBool('${_prefix}location', settings.recordLocation);
   }
 
   static const String checkpointModeKey = '${_prefix}checkpoint.mode';
@@ -61,5 +58,13 @@ class SettingsRepository {
     await _prefs.remove(checkpointFinishAtKey);
     await _prefs.remove(checkpointTotalKey);
     await _prefs.remove(checkpointPomodorosKey);
+  }
+
+  Future<void> reset() async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith(_prefix) || key == AppConstants.welcomeSeenKey) {
+        await _prefs.remove(key);
+      }
+    }
   }
 }

@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
-import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/task_viewmodel.dart';
 import '../viewmodels/timer_viewmodel.dart';
 import 'history_view.dart';
-import 'profile_view.dart';
 import 'settings_view.dart';
 import 'tasks_view.dart';
 import 'timer_view.dart';
@@ -39,11 +37,6 @@ class _HomeViewState extends State<HomeView> {
       selectedIcon: Icons.task_alt_rounded,
     ),
     (
-      label: 'Profil',
-      icon: Icons.person_outline_rounded,
-      selectedIcon: Icons.person_rounded,
-    ),
-    (
       label: 'Setelan',
       icon: Icons.settings_outlined,
       selectedIcon: Icons.settings_rounded,
@@ -53,24 +46,16 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final auth = context.watch<AuthViewModel>();
     final timerVm = context.watch<TimerViewModel>();
     final taskVm = context.watch<TaskViewModel>();
     final activeTaskCount = taskVm.activeTasks.length;
 
-    const titles = [
-      'Fokus',
-      'Riwayat',
-      'Tugas',
-      'Profil',
-      'Pengaturan',
-    ];
-    final pages = <Widget>[
-      const TimerView(),
-      const HistoryView(),
-      const TasksView(),
-      const ProfileView(),
-      const SettingsView(),
+    const titles = ['Fokus', 'Riwayat', 'Tugas', 'Pengaturan'];
+    const pages = <Widget>[
+      TimerView(),
+      HistoryView(),
+      TasksView(),
+      SettingsView(),
     ];
 
     return Scaffold(
@@ -85,7 +70,7 @@ class _HomeViewState extends State<HomeView> {
               ),
             ),
             Text(
-              '${AppConstants.appShortName}${auth.isDemoMode ? ' • Demo lokal' : ''}',
+              AppConstants.appShortName,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

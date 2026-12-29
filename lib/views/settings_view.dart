@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
+import '../core/constants/app_constants.dart';
 import '../viewmodels/settings_viewmodel.dart';
 
-class SettingsView extends StatelessWidget {
+class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
+
+  @override
+  State<SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends State<SettingsView> {
+  late final Future<PackageInfo> _packageInfo;
+
+  @override
+  void initState() {
+    super.initState();
+    _packageInfo = PackageInfo.fromPlatform();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +30,7 @@ class SettingsView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        _SectionTitle('Durasi (menit)'),
+        const _SectionTitle('Durasi (menit)'),
         _DurationSlider(
           label: 'Fokus',
           value: settings.focusMinutes,
@@ -50,7 +65,7 @@ class SettingsView extends StatelessWidget {
               vm.update(settings.copyWith(longBreakInterval: value.round())),
         ),
         const SizedBox(height: 8),
-        _SectionTitle('Otomatisasi'),
+        const _SectionTitle('Otomatisasi'),
         _SwitchTile(
           title: 'Mulai istirahat otomatis',
           subtitle: 'Langsung masuk mode istirahat setelah fokus selesai',
@@ -66,35 +81,54 @@ class SettingsView extends StatelessWidget {
               vm.update(settings.copyWith(autoStartPomodoros: value)),
         ),
         const SizedBox(height: 8),
-        _SectionTitle('Sesi selesai & privasi'),
+        const _SectionTitle('Sesi selesai'),
         _SwitchTile(
           title: 'Bunyi selesai',
-          subtitle: 'Putar ding.wav saat sesi berakhir',
+          subtitle: 'Putar bunyi singkat saat sesi berakhir',
           value: settings.soundOnFinish,
           onChanged: (value) =>
               vm.update(settings.copyWith(soundOnFinish: value)),
         ),
-        _SwitchTile(
-          title: 'Getar saat selesai',
-          subtitle: 'Notifikasi lokal tetap terjadwal di waktu selesai',
-          value: settings.vibrateOnFinish,
-          onChanged: (value) =>
-              vm.update(settings.copyWith(vibrateOnFinish: value)),
-        ),
-        _SwitchTile(
-          title: 'Catat lokasi GPS',
-          subtitle: 'Simpan koordinat saat sesi dimulai (menu Riwayat)',
-          value: settings.recordLocation,
-          onChanged: (value) =>
-              vm.update(settings.copyWith(recordLocation: value)),
+        const SizedBox(height: 8),
+        const _SectionTitle('Data & tentang'),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(
+                  Icons.info_outline_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+                title: const Text('Tentang Ritme'),
+                subtitle: const Text('Versi aplikasi dan kredit'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _showAbout,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: Icon(
+                  Icons.delete_forever_outlined,
+                  color: theme.colorScheme.error,
+                ),
+                title: Text(
+                  'Hapus semua data',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                subtitle: const Text(
+                  'Menghapus riwayat sesi, tugas, dan pengaturan dari perangkat ini.',
+                ),
+                onTap: _confirmClearAll,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Perubahan durasi diterapkan saat timer dalam keadaan idle. '
-              'Pengaturan tersimpan otomatis di perangkat.',
+              'Semua data tersimpan di perangkat ini. Perubahan durasi '
+              'diterapkan saat timer dalam keadaan idle.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -102,6 +136,107 @@ class SettingsView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _showAbout() async {
+    PackageInfo? info;
+    try {
+      info = await _packageInfo;
+    } catch (_) {
+      info = null;
+    }
+    if (!mounted) return;
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final versionLabel = info == null
+        ? 'Versi tidak tersedia'
+        : 'Versi ${info.version} (${info.buildNumber})';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Tentang Ritme'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppConstants.appName,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              versionLabel,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              AppConstants.appTagline,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Dikembangkan oleh',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              AppConstants.developerName,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmClearAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus semua data?'),
+        content: const Text(
+          'Semua riwayat sesi, tugas, dan pengaturan akan dihapus permanen '
+          'dari perangkat ini. Tindakan ini tidak bisa dibatalkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await context.read<SettingsViewModel>().clearAllData();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Semua data sudah dihapus.')),
     );
   }
 }

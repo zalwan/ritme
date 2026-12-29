@@ -9,8 +9,6 @@ class TimerSettings {
     this.autoStartBreaks = false,
     this.autoStartPomodoros = false,
     this.soundOnFinish = true,
-    this.vibrateOnFinish = true,
-    this.recordLocation = true,
   });
 
   final int focusMinutes;
@@ -20,8 +18,6 @@ class TimerSettings {
   final bool autoStartBreaks;
   final bool autoStartPomodoros;
   final bool soundOnFinish;
-  final bool vibrateOnFinish;
-  final bool recordLocation;
 
   Duration durationFor(TimerMode mode) {
     final minutes = switch (mode) {
@@ -40,8 +36,6 @@ class TimerSettings {
     bool? autoStartBreaks,
     bool? autoStartPomodoros,
     bool? soundOnFinish,
-    bool? vibrateOnFinish,
-    bool? recordLocation,
   }) {
     return TimerSettings(
       focusMinutes: focusMinutes ?? this.focusMinutes,
@@ -51,8 +45,6 @@ class TimerSettings {
       autoStartBreaks: autoStartBreaks ?? this.autoStartBreaks,
       autoStartPomodoros: autoStartPomodoros ?? this.autoStartPomodoros,
       soundOnFinish: soundOnFinish ?? this.soundOnFinish,
-      vibrateOnFinish: vibrateOnFinish ?? this.vibrateOnFinish,
-      recordLocation: recordLocation ?? this.recordLocation,
     );
   }
 }

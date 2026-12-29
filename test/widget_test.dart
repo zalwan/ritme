@@ -1,55 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:ritme/core/theme/app_theme.dart';
+import 'package:ritme/data/app_database.dart';
+import 'package:ritme/models/timer_settings.dart';
+import 'package:ritme/repositories/local_session_repository.dart';
+import 'package:ritme/repositories/settings_repository.dart';
+import 'package:ritme/services/audio_service.dart';
+import 'package:ritme/services/notification_service.dart';
+import 'package:ritme/services/timer_service.dart';
+import 'package:ritme/viewmodels/history_viewmodel.dart';
+import 'package:ritme/viewmodels/settings_viewmodel.dart';
+import 'package:ritme/viewmodels/task_viewmodel.dart';
+import 'package:ritme/viewmodels/timer_viewmodel.dart';
+import 'package:ritme/views/home_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uas_rizal/core/theme/app_theme.dart';
-import 'package:uas_rizal/data/app_database.dart';
-import 'package:uas_rizal/models/timer_settings.dart';
-import 'package:uas_rizal/repositories/local_session_repository.dart';
-import 'package:uas_rizal/repositories/settings_repository.dart';
-import 'package:uas_rizal/services/audio_service.dart';
-import 'package:uas_rizal/services/fcm_service.dart';
-import 'package:uas_rizal/services/location_service.dart';
-import 'package:uas_rizal/services/notification_service.dart';
-import 'package:uas_rizal/services/timer_service.dart';
-import 'package:uas_rizal/viewmodels/auth_viewmodel.dart';
-import 'package:uas_rizal/viewmodels/history_viewmodel.dart';
-import 'package:uas_rizal/viewmodels/settings_viewmodel.dart';
-import 'package:uas_rizal/viewmodels/task_viewmodel.dart';
-import 'package:uas_rizal/viewmodels/timer_viewmodel.dart';
-import 'package:uas_rizal/views/login_view.dart';
+
+import 'support/fake_notification_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    PackageInfo.setMockInitialValues(
+      appName: 'Ritme',
+      packageName: 'com.rizalsuryawan.ritme',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+      installerStore: null,
+    );
   });
 
   Future<SharedPreferences> prefs() => SharedPreferences.getInstance();
 
-  testWidgets('LoginView tampil dengan brand Ritme & form email', (
-    tester,
-  ) async {
-    final p = await prefs();
-    final auth = AuthViewModel(supabaseConfigured: false, prefs: p);
-
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthViewModel>.value(
-        value: auth,
-        child: MaterialApp(theme: AppTheme.dark(), home: const LoginView()),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.textContaining('Ritme'), findsWidgets);
-    expect(find.textContaining('Rizal Suryawan'), findsNothing);
-    expect(find.textContaining('241011750067'), findsNothing);
-    expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.text('Masuk'), findsOneWidget);
-  });
-
-  testWidgets('TimerViewModel start/pause tidak crash dan menyimpan sesi', (
+  testWidgets('HomeView menampilkan 4 menu utama tanpa sisa identitas UAS', (
     tester,
   ) async {
     final p = await prefs();
@@ -58,44 +45,34 @@ void main() {
     final repo = LocalSessionRepository(db);
     final settingsRepo = SettingsRepository(p);
 
-    await settingsRepo.save(const TimerSettings(recordLocation: false));
-
     final timerVm = TimerViewModel(
       timerService: TimerService(
         tickInterval: const Duration(milliseconds: 20),
       ),
       repository: repo,
       settingsRepository: settingsRepo,
-      notificationService: NotificationService(),
+      notificationService: FakeNotificationService(),
       audioService: AudioService(),
-      locationService: LocationService(),
-      currentUserId: () => 'guest',
     );
     addTearDown(timerVm.dispose);
-
     final historyVm = HistoryViewModel(repo);
     addTearDown(historyVm.dispose);
-    final taskVm = TaskViewModel(repo, currentUserId: () => 'guest');
+    final taskVm = TaskViewModel(repo);
     addTearDown(taskVm.dispose);
     final settingsVm = SettingsViewModel(
       repository: settingsRepo,
       timerViewModel: timerVm,
+      sessionRepository: repo,
     );
     addTearDown(settingsVm.dispose);
-
-    final auth = AuthViewModel(supabaseConfigured: false, prefs: p);
-    final fcm = FcmService();
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           Provider<LocalSessionRepository>.value(value: repo),
           Provider<SettingsRepository>.value(value: settingsRepo),
-          Provider<NotificationService>.value(value: NotificationService()),
+          Provider<NotificationService>.value(value: FakeNotificationService()),
           Provider<AudioService>.value(value: AudioService()),
-          Provider<FcmService>.value(value: fcm),
-          Provider<dynamic>.value(value: null),
-          ChangeNotifierProvider<AuthViewModel>.value(value: auth),
           ChangeNotifierProvider<TimerViewModel>.value(value: timerVm),
           ChangeNotifierProvider<HistoryViewModel>.value(value: historyVm),
           ChangeNotifierProvider<TaskViewModel>.value(value: taskVm),
@@ -103,17 +80,97 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
-          home: Scaffold(body: const LoginView()),
+          home: const HomeView(),
         ),
       ),
     );
     await tester.pump();
 
+    expect(find.text('Fokus'), findsWidgets);
+    expect(find.text('Riwayat'), findsOneWidget);
+    expect(find.text('Tugas'), findsOneWidget);
+    expect(find.text('Setelan'), findsOneWidget);
+    for (final forbidden in [
+      'Profil',
+      'Rizal Suryawan',
+      '241011750067',
+      'Universitas Pamulang',
+      'Demo lokal',
+      'Supabase',
+      'FCM',
+    ]) {
+      expect(find.textContaining(forbidden), findsNothing);
+    }
+
+    await tester.tap(find.text('Setelan'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -800));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentang Ritme'), findsOneWidget);
+    expect(find.text('Hapus semua data'), findsOneWidget);
+    expect(find.text('Catat lokasi GPS'), findsNothing);
+  });
+
+  testWidgets('TimerViewModel start, jeda, lanjut, dan reset', (tester) async {
+    final p = await prefs();
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final repo = LocalSessionRepository(db);
+    final settingsRepo = SettingsRepository(p);
+    await settingsRepo.save(const TimerSettings(focusMinutes: 1));
+
+    final timerVm = TimerViewModel(
+      timerService: TimerService(
+        tickInterval: const Duration(milliseconds: 20),
+      ),
+      repository: repo,
+      settingsRepository: settingsRepo,
+      notificationService: FakeNotificationService(),
+      audioService: AudioService(),
+    );
+    addTearDown(timerVm.dispose);
+
     await timerVm.start(permissionPrompt: false);
     expect(timerVm.phase, TimerPhase.running);
     await timerVm.pause();
     expect(timerVm.phase, TimerPhase.paused);
+    await timerVm.resume();
+    expect(timerVm.phase, TimerPhase.running);
     await timerVm.reset();
     expect(timerVm.phase, TimerPhase.idle);
+    expect(timerVm.remaining, const Duration(minutes: 1));
+  });
+
+  testWidgets('skip mencatat durasi aktual sebagian, bukan durasi penuh', (
+    tester,
+  ) async {
+    final p = await prefs();
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final repo = LocalSessionRepository(db);
+    final settingsRepo = SettingsRepository(p);
+    await settingsRepo.save(const TimerSettings(focusMinutes: 1));
+
+    final timerVm = TimerViewModel(
+      timerService: TimerService(
+        tickInterval: const Duration(milliseconds: 20),
+      ),
+      repository: repo,
+      settingsRepository: settingsRepo,
+      notificationService: FakeNotificationService(),
+      audioService: AudioService(),
+    );
+    addTearDown(timerVm.dispose);
+
+    await timerVm.start(permissionPrompt: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    await timerVm.skip();
+
+    final sessions = await repo.getSessions();
+    expect(sessions, hasLength(1));
+    expect(sessions.single.completed, isFalse);
+    expect(sessions.single.plannedDurationSeconds, 60);
+    expect(sessions.single.actualDurationSeconds, lessThan(60));
   });
 }

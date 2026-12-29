@@ -1,5 +1,5 @@
-name: uas_rizal
-description: "Ritme — Aplikasi fokus & Pomodoro timer modern berbasis MVVM."
+name: ritme
+description: "Ritme — aplikasi fokus dan Pomodoro timer yang bekerja sepenuhnya di perangkat."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -11,21 +11,16 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
-  image_picker: ^1.2.4
   provider: ^6.1.6
   shared_preferences: ^2.5.6
   intl: ^0.20.3
-  geolocator: ^14.2.0
   audioplayers: ^6.8.1
   timezone: ^0.11.2
   flutter_local_notifications: ^23.0.4
   drift: ^2.36.0
   drift_flutter: ^0.3.1
-  supabase_flutter: ^2.18.5
-  firebase_core: ^5.2.0
-  firebase_messaging: ^17.1.0
   uuid: ^4.7.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
