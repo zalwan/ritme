@@ -1,35 +1,35 @@
 # Ritme
 
-Aplikasi fokus dan Pomodoro timer yang bekerja sepenuhnya di perangkat. Tanpa akun, tanpa iklan, tanpa pelacakan.
+A focus and Pomodoro timer app that works entirely on-device. No account, no ads, no tracking.
 
-Dikembangkan oleh Rizal Suryawan.
+Developed by Rizal Suryawan.
 
-## Fitur
+## Features
 
-- Timer Fokus, Istirahat pendek, dan Istirahat panjang dengan durasi yang bisa diatur.
-- Notifikasi lokal dengan aksi Jeda, Lanjutkan, dan Lewati dari layar kunci.
-- Sesi berjalan dipulihkan setelah aplikasi ditutup paksa, dan notifikasi tetap terjadwal setelah perangkat menyala ulang.
-- Riwayat sesi dan statistik 7 hari terakhir.
-- Daftar tugas dengan estimasi dan progres Pomodoro.
-- Semua data tersimpan lokal (SQLite/Drift + SharedPreferences) dan bisa dihapus dari Setelan.
+- Focus, Short Break, and Long Break timers with configurable durations.
+- Local notifications with Pause, Resume, and Skip actions from the lock screen.
+- Running sessions are restored after the app is force-closed, and notifications remain scheduled after the device reboots.
+- Session history and statistics for the last 7 days.
+- Task list with estimates and Pomodoro progress.
+- All data is stored locally (SQLite/Drift + SharedPreferences) and can be deleted from Settings.
 
-## Struktur
+## Structure
 
 ```
 lib/
-  core/          konstanta aplikasi dan tema
-  data/          skema dan akses database Drift
-  models/        model sesi, tugas, dan pengaturan
-  repositories/  abstraksi penyimpanan lokal
-  services/      timer, audio, notifikasi lokal
-  viewmodels/    state aplikasi (MVVM + Provider)
-  views/         layar Fokus, Riwayat, Tugas, Pengaturan
-  widgets/       komponen UI
+  core/          app constants and theme
+  data/          Drift schema and database access
+  models/        session, task, and settings models
+  repositories/  local storage abstractions
+  services/      timer, audio, local notifications
+  viewmodels/    app state (MVVM + Provider)
+  views/         Focus, History, Tasks, Settings screens
+  widgets/       UI components
 ```
 
-## Menjalankan
+## Running
 
-Gunakan Flutter stable dengan Dart sesuai `pubspec.yaml` (Dart 3.12+).
+Use Flutter stable with the Dart version specified in `pubspec.yaml` (Dart 3.12+).
 
 ```sh
 flutter pub get
@@ -38,39 +38,39 @@ flutter test
 flutter analyze
 ```
 
-Setelah mengubah tabel Drift di `lib/data/app_database.dart`, regenerasi kode:
+After changing the Drift tables in `lib/data/app_database.dart`, regenerate the code:
 
 ```sh
 dart run build_runner build
 ```
 
-## Tanda tangan rilis
+## Release Signing
 
-Build rilis **wajib** memakai keystore sendiri; Gradle akan gagal jika `android/key.properties` tidak ada.
+Release builds **must** use your own keystore; Gradle will fail if `android/key.properties` does not exist.
 
-1. Buat keystore dan simpan di luar repositori, misalnya `~/keystore/ritme-upload.jks`.
-2. Buat `android/key.properties` (sudah di-ignore oleh git):
+1. Create a keystore and store it outside the repository, e.g. `~/keystore/ritme-upload.jks`.
+2. Create `android/key.properties` (already gitignored):
 
    ```properties
-   storeFile=/home/NAMA/keystore/ritme-upload.jks
+   storeFile=/home/NAME/keystore/ritme-upload.jks
    storePassword=...
    keyAlias=ritme
    keyPassword=...
    ```
 
-3. Cadangkan keystore dan password di tempat aman. Kehilangan keystore berarti tidak bisa memperbarui aplikasi di Play Store (kecuali reset kunci lewat Play App Signing).
+3. Back up the keystore and passwords in a secure place. Losing the keystore means you cannot update the app on the Play Store (unless you reset the key via Play App Signing).
 4. Build:
 
    ```sh
    flutter build appbundle --release
    ```
 
-Hasil AAB ada di `build/app/outputs/bundle/release/app-release.aab`.
+The resulting AAB is located at `build/app/outputs/bundle/release/app-release.aab`.
 
 ## Play Store
 
-- `applicationId`: `com.rizalsuryawan.ritme` — jangan diubah setelah rilis pertama.
-- Izin: notifikasi, alarm presisi, boot selesai, getar, wake lock. Tidak ada akses internet maupun lokasi di build rilis.
-- Data Safety: tidak ada data yang dikumpulkan atau dibagikan; semua data tersimpan di perangkat dan hilang saat aplikasi dihapus.
-- Kebijakan privasi: unggah `docs/privacy-policy.md` ke URL publik (misalnya GitHub Pages) lalu cantumkan tautannya di Play Console.
-- Sebelum rilis: unggah AAB ke Internal Testing, uji timer, notifikasi, pemulihan sesi, reboot, dan hapus data di perangkat nyata.
+- `applicationId`: `com.rizalsuryawan.ritme` — do not change after the first release.
+- Permissions: notifications, exact alarm, boot completed, vibrate, wake lock. No internet or location access in the release build.
+- Data Safety: no data is collected or shared; all data is stored on-device and is removed when the app is uninstalled.
+- Privacy policy: upload `docs/privacy-policy.md` to a public URL (e.g. GitHub Pages), then include its link in Play Console.
+- Before releasing: upload the AAB to Internal Testing and test the timer, notifications, session recovery, reboot, and data deletion on a real device.
