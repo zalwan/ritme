@@ -18,6 +18,7 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   int _index = 0;
+  int _previousIndex = 0;
 
   static const List<({String label, IconData icon, IconData selectedIcon})>
   _destinations = [
@@ -96,15 +97,22 @@ class _HomeViewState extends State<HomeView> {
         ],
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 260),
+        reverseDuration: const Duration(milliseconds: 200),
         transitionBuilder: (child, animation) {
+          final direction = _index >= _previousIndex ? 1.0 : -1.0;
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
           return FadeTransition(
-            opacity: animation,
+            opacity: curved,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0.04, 0),
+                begin: Offset(0.06 * direction, 0),
                 end: Offset.zero,
-              ).animate(animation),
+              ).animate(curved),
               child: child,
             ),
           );
@@ -113,7 +121,13 @@ class _HomeViewState extends State<HomeView> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        onDestinationSelected: (value) {
+          if (value == _index) return;
+          setState(() {
+            _previousIndex = _index;
+            _index = value;
+          });
+        },
         destinations: _destinations.asMap().entries.map((entry) {
           final i = entry.key;
           final dest = entry.value;
